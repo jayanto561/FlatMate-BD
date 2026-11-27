@@ -1,0 +1,19 @@
+{
+  "name": "flatmate-bd",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix client run dev --",
+    "dev:client": "npm --prefix client run dev --",
+    "dev:owner": "npm --prefix owner run dev --",
+    "dev:admin": "npm --prefix admin run dev --",
+    "preview": "npm --prefix client run preview --",
+    "setup": "npm --prefix shared install && npm --prefix client install && npm --prefix owner install && npm --prefix admin install",
+    "build": "npm --prefix client run build && npm --prefix owner run build && npm --prefix admin run build",
+    "lint": "npm --prefix shared run lint && npm --prefix client run lint && npm --prefix owner run lint && npm --prefix admin run lint",
+    "typecheck": "npm --prefix shared run typecheck && npm --prefix client run typecheck && npm --prefix owner run typecheck && npm --prefix admin run typecheck",
+    "format": "npm --prefix shared run format && npm --prefix client run format && npm --prefix owner run format && npm --prefix admin run format",
+    "format:check": "npm --prefix shared run format:check && npm --prefix client run format:check && npm --prefix owner run format:check && npm --prefix admin run format:check",
+    "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix owner run check && npm --prefix admin run check"
+  }
+}

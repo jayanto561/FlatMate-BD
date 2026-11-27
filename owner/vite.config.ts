@@ -1,0 +1,14 @@
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'vite'
+import path from 'node:path'
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      '@shared': path.resolve(__dirname, '../shared/src'),
+    },
+  },
+  server: { port: 5174, strictPort: true },
+  preview: { port: 6174, strictPort: true },
+})
