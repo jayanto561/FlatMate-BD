@@ -8,6 +8,7 @@
 import {
   getAuth,
   signInWithPopup,
+  signInWithEmailAndPassword,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   onAuthStateChanged,
@@ -28,6 +29,16 @@ const googleProvider = new GoogleAuthProvider()
 export async function signInWithGoogle(): Promise<User> {
   const auth = getAuthInstance()
   const result = await signInWithPopup(auth, googleProvider)
+  return result.user
+}
+
+/** Sign in with email and password. */
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<User> {
+  const auth = getAuthInstance()
+  const result = await signInWithEmailAndPassword(auth, email, password)
   return result.user
 }
 

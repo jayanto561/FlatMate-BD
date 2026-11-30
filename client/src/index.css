@@ -1138,6 +1138,211 @@
       display: none;
     }
   }
+  /* ------------------------------------------------------------------ */
+  /*  Google Login Page                                                  */
+  /* ------------------------------------------------------------------ */
+  .login-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0;
+    padding: 48px 40px 40px;
+  }
+  .login-logo {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 24px;
+  }
+  .login-title {
+    font-size: 1.55rem;
+    margin-bottom: 10px;
+  }
+  .login-subtitle {
+    color: #4a6058;
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+  .login-error {
+    background: #fff3f3;
+    border: 1px solid #f5c6c6;
+    border-radius: 8px;
+    color: #c0392b;
+    font-size: 0.88rem;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    width: 100%;
+    text-align: left;
+  }
+  .google-signin-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 340px;
+    padding: 13px 20px;
+    border: 1.5px solid #d1d9d5;
+    border-radius: 10px;
+    background: #fff;
+    color: #1c302e;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    margin-bottom: 20px;
+  }
+  .google-signin-btn:hover:not(:disabled) {
+    background: #f4f8f6;
+    border-color: #17755d;
+    box-shadow: 0 2px 8px rgba(23, 117, 93, 0.1);
+  }
+  .google-signin-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .login-legal {
+    font-size: 0.8rem;
+    color: #6b7f74;
+    line-height: 1.6;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Spinner (used inside Google sign-in button)                        */
+  /* ------------------------------------------------------------------ */
+  .spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid #cbd6cf;
+    border-top-color: #17755d;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Auth loading dot in header                                         */
+  /* ------------------------------------------------------------------ */
+  .auth-loading {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 2.5px solid #d6e0da;
+    border-top-color: #17755d;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  User avatar button in header                                       */
+  /* ------------------------------------------------------------------ */
+  .user-menu-wrapper {
+    position: relative;
+  }
+  .user-avatar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #17755d;
+    border: 2px solid #c8ddd8;
+    padding: 0;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .user-avatar-btn:hover {
+    border-color: #17755d;
+  }
+  .user-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .user-avatar-initials {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.03em;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  User dropdown menu                                                 */
+  /* ------------------------------------------------------------------ */
+  .user-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 220px;
+    background: #fff;
+    border: 1px solid #dde8e3;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    overflow: hidden;
+    z-index: 200;
+    animation: dropdown-in 0.15s ease;
+  }
+  @keyframes dropdown-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .user-dropdown-header {
+    padding: 14px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .user-dropdown-header strong {
+    font-size: 0.95rem;
+    color: #1c302e;
+  }
+  .user-dropdown-header small {
+    font-size: 0.8rem;
+    color: #6b7f74;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .user-dropdown-divider {
+    border: none;
+    border-top: 1px solid #eef2f0;
+    margin: 0;
+  }
+  .user-dropdown-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 11px 16px;
+    font-size: 0.9rem;
+    color: #2d4a3e;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.1s;
+    text-decoration: none;
+  }
+  .user-dropdown-item:hover {
+    background: #f4f8f6;
+    color: #17755d;
+  }
+  .user-dropdown-signout {
+    color: #c0392b;
+  }
+  .user-dropdown-signout:hover {
+    background: #fff5f5;
+    color: #c0392b;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Responsive adjustments                                             */
+  /* ------------------------------------------------------------------ */
   @media (max-width: 600px) {
     .site-header {
       padding: 14px 16px 0;
@@ -1163,6 +1368,9 @@
     }
     .login-intro p {
       margin-bottom: 16px;
+    }
+    .login-card {
+      padding: 32px 20px 28px;
     }
   }
 }

@@ -9,6 +9,7 @@ export type { FirebaseConfig } from './firebase.js'
 
 export {
   signInWithGoogle,
+  signInWithEmail,
   signOutUser,
   onAuth,
   getAuthInstance,
@@ -19,6 +20,7 @@ export {
   getDb,
   listingsCol,
   usersCol,
+  USER_PANEL_COLLECTIONS,
   requestsCol,
   createListing,
   approveListing,
@@ -29,5 +31,10 @@ export {
   fetchRequests,
   deleteRequest,
   serverTimestamp,
+  upsertUser,
+  fetchUsers,
+  setUserStatus,
+  setUserRole,
+  removeUser,
 } from './db.js'
-export type { ListingData, RequestData } from './db.js'
+export type { ListingData, RequestData, UserProfile, UserPanel } from './db.js'

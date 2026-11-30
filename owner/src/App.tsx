@@ -1,5 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import {
+  onAuth,
+  signInWithGoogle,
+  signOutUser,
+  upsertUser,
+  type User,
+} from '@shared'
 
 type Room = {
   id: number
@@ -96,7 +103,29 @@ const initialRequests = [
 ]
 const tabs = ['Overview', 'Property details', 'Rooms', 'Services', 'Requests']
 export default function App() {
+  const [ownerUser, setOwnerUser] = useState<User | null>(null)
   const [tab, setTab] = useState('Overview')
+
+  useEffect(() => {
+    const unsubscribe = onAuth((u) => {
+      setOwnerUser(u)
+      if (u) {
+        upsertUser(
+          {
+            uid: u.uid,
+            displayName: u.displayName ?? '',
+            email: u.email ?? '',
+            photoURL: u.photoURL ?? '',
+            provider: u.providerData[0]?.providerId ?? 'google.com',
+          },
+          'owner',
+        ).catch((err) => {
+          console.error('Failed to sync owner profile to Firestore:', err)
+        })
+      }
+    })
+    return unsubscribe
+  }, [])
   const [rooms, setRooms] = useState(initialRooms)
   const [services, setServices] = useState(initialServices)
   const [requests, setRequests] = useState(initialRequests)
@@ -189,8 +218,43 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <strong>{property.name}</strong>
-          <p>Property owner · Demo</p>
+          <strong>{ownerUser ? ownerUser.email : property.name}</strong>
+          <p>{ownerUser ? 'Owner · Signed in' : 'Property owner · Demo'}</p>
+          {ownerUser ? (
+            <button
+              type="button"
+              style={{
+                marginTop: '10px',
+                width: '100%',
+                padding: '8px 12px',
+                borderRadius: '7px',
+                background: 'rgba(255, 255, 255, 0.14)',
+                color: '#f1f6f2',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+              }}
+              onClick={() => signOutUser()}
+            >
+              Sign out
+            </button>
+          ) : (
+            <button
+              type="button"
+              style={{
+                marginTop: '10px',
+                width: '100%',
+                padding: '8px 12px',
+                borderRadius: '7px',
+                background: '#b48634',
+                color: '#fff',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+              }}
+              onClick={() => signInWithGoogle()}
+            >
+              Sign in with Google
+            </button>
+          )}
         </div>
       </aside>
       <div className="workspace">

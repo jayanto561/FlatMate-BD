@@ -1,4 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { doc, getDoc } from 'firebase/firestore'
+import {
+  getDb,
+  onAuth,
+  signOutUser,
+  upsertUser,
+  setUserRole,
+  USER_PANEL_COLLECTIONS,
+  type User,
+} from '@shared'
+import { UsersView } from './features/UsersView'
+import { AdminLoginPage } from './features/AdminLoginPage'
+
+const PRIMARY_ADMIN_EMAIL = 'jayantosarkar1@gmail.com'
 type Submission = {
   id: number
   title: string
@@ -101,6 +115,10 @@ const initial: Submission[] = [
   },
 ]
 export default function App() {
+  const [adminUser, setAdminUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState<string | null>(null)
+
   const [records, setRecords] = useState(initial)
   const [view, setView] = useState('All submissions')
   const [status, setStatus] = useState('Pending')
@@ -109,6 +127,64 @@ export default function App() {
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState('')
   const [audit, setAudit] = useState<string[]>([])
+
+  useEffect(() => {
+    const unsubscribe = onAuth(async (u) => {
+      if (!u) {
+        setAdminUser(null)
+        setAuthLoading(false)
+        return
+      }
+
+      const isPrimaryAdmin =
+        (u.email ?? '').toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase()
+
+      try {
+        const snap = await getDoc(
+          doc(getDb(), USER_PANEL_COLLECTIONS.admin, u.uid),
+        )
+        const existingRole = snap.exists() ? snap.data()?.role : null
+
+        if (isPrimaryAdmin || existingRole === 'admin') {
+          await upsertUser(
+            {
+              uid: u.uid,
+              displayName: u.displayName ?? 'Admin',
+              email: u.email ?? '',
+              photoURL: u.photoURL ?? '',
+              provider: u.providerData[0]?.providerId ?? 'password',
+              role: 'admin',
+            },
+            'admin',
+          )
+          if (isPrimaryAdmin && existingRole && existingRole !== 'admin') {
+            await setUserRole(u.uid, 'admin', 'admin')
+          }
+          setAuthError(null)
+          setAdminUser(u)
+        } else {
+          await signOutUser()
+          setAdminUser(null)
+          setAuthError(
+            'Access denied: this account does not have admin privileges.',
+          )
+        }
+      } catch (err) {
+        console.error('Admin auth verification failed:', err)
+        if (isPrimaryAdmin) {
+          setAuthError(null)
+          setAdminUser(u)
+        } else {
+          await signOutUser()
+          setAdminUser(null)
+          setAuthError('Unable to verify admin access. Please try again.')
+        }
+      } finally {
+        setAuthLoading(false)
+      }
+    })
+    return unsubscribe
+  }, [])
   const categories = [
     'All submissions',
     'Property',
@@ -151,6 +227,21 @@ export default function App() {
     setSelected(null)
     setReason('')
   }
+
+  if (authLoading) {
+    return (
+      <div className="admin-login-shell">
+        <div className="admin-login-card admin-login-loading">
+          <p>Checking administrator session…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!adminUser) {
+    return <AdminLoginPage externalError={authError} />
+  }
+
   return (
     <div className="panel">
       <aside className="sidebar">
@@ -182,6 +273,16 @@ export default function App() {
             </button>
           ))}
           <button
+            aria-current={view === 'Users' ? 'page' : undefined}
+            onClick={() => {
+              setView('Users')
+              setSelected(null)
+              setMessage('')
+            }}
+          >
+            Users
+          </button>
+          <button
             aria-current={view === 'Activity' ? 'page' : undefined}
             onClick={() => {
               setView('Activity')
@@ -192,31 +293,45 @@ export default function App() {
           </button>
         </nav>
         <div className="sidebar-bottom">
-          <strong>Platform administration</strong>
-          <p>Super admin · Demo access</p>
+          <strong>{adminUser.email}</strong>
+          <p>Super admin · Authenticated</p>
+          <button
+            type="button"
+            className="admin-signout-btn"
+            onClick={() => signOutUser()}
+          >
+            Sign out
+          </button>
         </div>
       </aside>
       <div className="workspace">
         <header>
           <span>Platform moderation</span>
-          <span className="demo-badge">Admin panel · Demo</span>
+          <span className="demo-badge">Admin panel · Live</span>
         </header>
         <main>
           <p className="eyebrow">KEEP YOUR COMMUNITY IN GOOD HANDS</p>
           <h1>
-            {view === 'Activity' ? 'Review activity' : 'Review & approve'}
+            {view === 'Activity'
+              ? 'Review activity'
+              : view === 'Users'
+              ? 'Users'
+              : 'Review & approve'}
           </h1>
           <p className="subtitle">
-            Manage properties, rooms, services, and community posts before
-            publication.
+            {view === 'Users'
+              ? 'All registered users who signed in through Google. Manage roles, status, and accounts.'
+              : 'Manage properties, rooms, services, and community posts before publication.'}
           </p>
           <p className="demo-note">
-            Sample review queue. No authentication or backend is connected.
-            Decisions remain in this page until refresh and do not change the
-            client or owner apps.
+            Submissions queue uses sample data. The Users section reads live
+            data from Firestore.
           </p>
-          <div className="stats">
-            <div>
+          {view === 'Users' ? (
+            <UsersView />
+          ) : (
+            <>
+          <div className="stats">            <div>
               <span>Awaiting review</span>
               <strong>
                 {records.filter((r) => r.status === 'Pending').length}
@@ -407,6 +522,8 @@ export default function App() {
                 </section>
               )}
             </>
+          )}
+          </>
           )}
         </main>
         <footer>

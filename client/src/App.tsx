@@ -1,7 +1,8 @@
-import { ClientLogin, ClientProfilePage } from './features/account/ClientLogin'
-import type { ClientProfile } from './features/account/ClientLogin'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { GoogleLoginPage } from './features/account/GoogleLoginPage'
+import { UserMenu } from './features/account/UserMenu'
+import { useAuthContext } from './features/account/AuthContext'
 import {
   BrowserRouter,
   Link,
@@ -391,7 +392,7 @@ function Detail({ listings }: { listings: Listing[] }) {
 }
 export default function App() {
   const [listings, setListings] = useState(initialListings)
-  const [clientProfile, setClientProfile] = useState<ClientProfile | null>(null)
+  const { user, loading } = useAuthContext()
   return (
     <BrowserRouter>
       <a className="skip-link" href="#main">
@@ -411,34 +412,21 @@ export default function App() {
           <Link className="button header-post" to="/post">
             + Post a room
           </Link>
-          <Link
-            className="client-login"
-            to={clientProfile ? '/profile' : '/login'}
-          >
-            {clientProfile ? 'My demo profile' : 'Client login'}
-          </Link>
+          {/* Show spinner while Firebase resolves auth state */}
+          {loading ? (
+            <span className="auth-loading" aria-label="Checking sign-in…" />
+          ) : user ? (
+            <UserMenu />
+          ) : (
+            <Link className="client-login" to="/login">
+              Sign in
+            </Link>
+          )}
         </div>
       </header>
       <main id="main" tabIndex={-1}>
         <Routes>
-          <Route
-            path="/login"
-            element={
-              <ClientLogin
-                profile={clientProfile}
-                complete={setClientProfile}
-              />
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ClientProfilePage
-                profile={clientProfile}
-                clear={() => setClientProfile(null)}
-              />
-            }
-          />
+          <Route path="/login" element={<GoogleLoginPage />} />
           <Route path="/" element={<Feed listings={listings} />} />
           <Route path="/dashboard" element={<Feed listings={listings} />} />
           <Route
@@ -481,7 +469,7 @@ export default function App() {
           FlatMate<span>BD</span>
         </Link>
         <p>A place for you. People like you.</p>
-        <small>Frontend demo · Sample posts and illustrative photos</small>
+        <small>FlatMate BD · Sample posts and illustrative photos</small>
       </footer>
     </BrowserRouter>
   )
