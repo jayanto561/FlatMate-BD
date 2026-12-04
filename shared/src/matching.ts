@@ -332,8 +332,13 @@ export function matchListing(
     ],
   }
 }
-export function rankListings(profile: MatchProfile, listings: MatchListing[]) {
+export function rankListings(
+  profile: MatchProfile,
+  listings: MatchListing[],
+  viewerUid?: string,
+) {
   return listings
+    .filter((l) => !viewerUid || l.authorUid !== viewerUid)
     .map((l) => matchListing(profile, l))
     .filter((r): r is MatchResult => r !== null)
     .sort(

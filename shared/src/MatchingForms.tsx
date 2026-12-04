@@ -69,10 +69,12 @@ function HabitsForm({
   value,
   change,
   preferences = false,
+  personal = false,
 }: {
   value: Habits
   change: (v: Habits) => void
   preferences?: boolean
+  personal?: boolean
 }) {
   return (
     <div className="matching-grid">
@@ -83,7 +85,9 @@ function HabitsForm({
             k === 'smoking'
               ? preferences
                 ? 'Accepted smoking habit'
-                : 'Household smoking habit'
+                : personal
+                  ? 'Your smoking habit'
+                  : 'Household smoking habit'
               : preferences
                 ? 'Preferred sleep schedule'
                 : 'Usual sleep schedule'
@@ -273,8 +277,10 @@ export function MatchingProfile({ uid }: { uid: string }) {
     <section className="matching-panel">
       <h1>Your matching profile</h1>
       <p>
-        Your answers are private. They are used to rank published rooms and are
-        not displayed on public posts.
+        Your answers are private. Save them, then open My matches to see results
+        based on your latest saved preferences. Area, monthly budget, move-in
+        date and listing eligibility filter the results. Other preferences rank
+        them; mark a condition Essential to require an exact match.
       </p>
       <form
         onSubmit={async (e) => {
@@ -323,6 +329,7 @@ export function MatchingProfile({ uid }: { uid: string }) {
         <fieldset disabled={busy}>
           <legend>Your living habits</legend>
           <HabitsForm
+            personal
             value={profile.habits}
             change={(v) => setProfile({ ...profile, habits: v })}
           />
@@ -939,6 +946,10 @@ export function MatchingReview({ uid }: { uid: string }) {
   const [listings, setListings] = useState<MatchListing[]>([]),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
+  const [reviewStatus, setReviewStatus] = useState('pending')
+  const visibleListings = listings.filter(
+    (listing) => listing.status === reviewStatus,
+  )
   const [reasons, setReasons] = useState<Record<string, string>>({})
   useEffect(
     () =>
@@ -960,14 +971,27 @@ export function MatchingReview({ uid }: { uid: string }) {
   }
   return (
     <section className="matching-panel">
-      <h2>Live room and apartment listing review</h2>
+      <h2>Live listing review</h2>
       <p>
-        Approved rooms appear in the public feed. Reviews are recorded in
-        Firestore.
+        Owner rentals and client roommate posts appear here for review. Only
+        approved posts appear in the client feed.
       </p>
       <p role="status">{message}</p>
-      {!listings.length && <p>No submitted listings.</p>}
-      {listings.map((l) => (
+      <div className="matching-checks" aria-label="Review status">
+        {(['pending', 'approved', 'rejected'] as const).map((status) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={reviewStatus === status}
+            onClick={() => setReviewStatus(status)}
+          >
+            {status[0].toUpperCase() + status.slice(1)} (
+            {listings.filter((listing) => listing.status === status).length})
+          </button>
+        ))}
+      </div>
+      {!visibleListings.length && <p>No {reviewStatus} listings.</p>}
+      {visibleListings.map((l) => (
         <article className="matching-review" key={l.id}>
           <h3>
             {l.title} · {l.status}

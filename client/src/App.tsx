@@ -11,7 +11,6 @@ import {
   rankListings,
 } from '@shared'
 import type { MatchListing, MatchProfile, MatchResult } from '@shared'
-import { demoMatchingListings } from './features/listings/demo'
 import { GoogleLoginPage } from './features/account/GoogleLoginPage'
 import { UserMenu } from './features/account/UserMenu'
 import { useAuthContext } from './features/account/AuthContext'
@@ -155,15 +154,13 @@ function Feed({
   matches,
   matching = false,
   hasProfile = false,
-  demo,
-  setDemo,
+  profileLoading = false,
 }: {
   listings: Listing[]
   matches: MatchResult[]
   matching?: boolean
   hasProfile?: boolean
-  demo: boolean
-  setDemo: (v: boolean) => void
+  profileLoading?: boolean
 }) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
@@ -221,36 +218,26 @@ function Feed({
           </div>
         </div>
       </section>
-      <section className="matching-panel">
-        <label>
-          <input
-            type="checkbox"
-            checked={demo}
-            onChange={(e) => setDemo(e.target.checked)}
-          />{' '}
-          Explore fictional demo listings
-        </label>
-        <p>
-          {demo
-            ? 'Synthetic examples only. These rooms are not available to rent.'
-            : 'Showing approved live listings.'}
-        </p>
-        {matching && (
+      {matching && (
+        <section className="matching-panel">
           <>
             <p>
               Scores describe preference alignment and do not guarantee
               compatibility. Monthly budgets include listed utilities; deposits
               are shown separately.
             </p>
-            {!hasProfile && (
+            {profileLoading && (
+              <p role="status">Loading your saved preferences…</p>
+            )}
+            {!profileLoading && !hasProfile && (
               <p>
                 <Link to="/profile">Set up your matching profile</Link> to see
                 recommendations.
               </p>
             )}
           </>
-        )}
-      </section>
+        </section>
+      )}
       <section className="search-bar" aria-label="Search rooms">
         <label className="search-field">
           Where do you want to live?
@@ -310,10 +297,10 @@ function Feed({
           </div>
           <p className="results" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? 'place' : 'places'} to
-            explore{' '}
-            <span>· {demo ? 'Fictional samples' : 'Live listings'}</span>
+            explore <span>· Live listings</span>
           </p>
-          {filtered.length ? (
+          {matching &&
+          (profileLoading || !hasProfile) ? null : filtered.length ? (
             <div className="room-grid">
               {filtered.map((p) => (
                 <Card
@@ -329,8 +316,21 @@ function Feed({
             </div>
           ) : (
             <div className="empty">
-              <h3>No rooms match these filters</h3>
-              <p>Try a different area or a higher budget.</p>
+              <h3>
+                {matching
+                  ? 'No listings meet your saved requirements and these filters'
+                  : 'No rooms match these filters'}
+              </h3>
+              <p>
+                {matching
+                  ? 'Check your area, total monthly budget, eligibility and essential conditions. Listings with unknown utility costs or required details are excluded.'
+                  : 'Try a different area or a higher budget.'}
+              </p>
+              {matching && (
+                <p>
+                  <Link to="/profile">Edit my preferences</Link>
+                </p>
+              )}
               <button
                 onClick={() => {
                   setQuery('')
@@ -461,7 +461,6 @@ export default function App() {
   const [live, setLive] = useState<MatchListing[]>([])
   const [profile, setProfile] = useState<MatchProfile | null>(null)
   const [profileUid, setProfileUid] = useState('')
-  const [demo, setDemo] = useState(false)
   const [error, setError] = useState('')
   const [feedLoading, setFeedLoading] = useState(true)
   useEffect(
@@ -491,23 +490,37 @@ export default function App() {
       },
       (e) => {
         setProfile(null)
-        setProfileUid('')
+        setProfileUid(user.uid)
         setError(e.message)
       },
     )
   }, [user])
   const activeProfile = user && profileUid === user.uid ? profile : null
-  const source = demo ? demoMatchingListings : live
+  const source = live.filter(
+    (listing) =>
+      listing.status === 'approved' &&
+      (listing.authorRole === 'Owner' ||
+        (listing.authorRole === 'Student' &&
+          listing.type === 'Roommate needed')),
+  )
   const listings = source.map(toDisplay)
-  const matches = activeProfile ? rankListings(activeProfile, source) : []
+  const matches = activeProfile
+    ? rankListings(activeProfile, source, user?.uid)
+    : []
   const feed = (matching = false) => (
     <Feed
+      key={
+        matching
+          ? `matches-${user?.uid ?? 'guest'}-${JSON.stringify(activeProfile)}`
+          : 'all-listings'
+      }
+      profileLoading={
+        matching && (loading || (!!user && profileUid !== user.uid))
+      }
       listings={listings}
       matches={matches}
       matching={matching}
       hasProfile={!!activeProfile}
-      demo={demo}
-      setDemo={setDemo}
     />
   )
   return (
@@ -548,7 +561,7 @@ export default function App() {
             Unable to load data: {error}
           </p>
         )}
-        {feedLoading && !demo && <p role="status">Loading approved rooms…</p>}
+        {feedLoading && <p role="status">Loading approved rooms…</p>}
         <Routes>
           <Route path="/login" element={<GoogleLoginPage />} />
           <Route path="/" element={feed()} />
@@ -558,7 +571,15 @@ export default function App() {
             path="/profile"
             element={
               user ? (
-                <MatchingProfile key={user.uid} uid={user.uid} />
+                <>
+                  <MatchingProfile key={user.uid} uid={user.uid} />
+                  <section className="matching-panel">
+                    <Link className="button primary" to="/matches">
+                      View my matches
+                    </Link>
+                    <p>Save your preferences first to update these results.</p>
+                  </section>
+                </>
               ) : (
                 <section className="matching-panel">
                   <h1>Your preferences</h1>

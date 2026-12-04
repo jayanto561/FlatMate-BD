@@ -27,7 +27,7 @@ Signed-in clients save private preferences at `/profile` and view results at `/m
 
 Shared-room posts can evaluate both parties' preferences and use the lower directional score. Ordinary owner rentals do not score a landlord's personal preferences. Explanations come from the scoring calculation; percentages measure preference alignment and do not predict a successful living arrangement. Religion is not collected by the new matching feature or used in ranking.
 
-The public feed defaults to approved Firestore listings. A separate toggle displays fictional examples. Owners add houses under **Property details**, then publish/edit their rooms and apartments under **Live listings** or the selected property; clients publish roommate posts at `/post`. Edits return listings to pending. Administrators approve or reject under **Live listings**, with a rejection reason and a transactional review record. Updates stream across the three apps.
+The public feed uses approved Firestore listings. The client portal displays live approved owner rentals and client roommate posts only. Owners add houses under **Property details**, then publish/edit their rooms and apartments under **Live listings** or the selected property; clients publish roommate posts at `/post`. Edits return listings to pending. Administrators approve or reject under **Live listings**, with a rejection reason and a transactional review record. Updates stream across the three apps.
 
 ## Firebase setup
 

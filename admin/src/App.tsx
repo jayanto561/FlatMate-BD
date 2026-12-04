@@ -107,7 +107,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null)
 
   const [records, setRecords] = useState(initial)
-  const [view, setView] = useState('All submissions')
+  const [view, setView] = useState('Live listings')
   const [status, setStatus] = useState('Pending')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<number | null>(null)

@@ -52,7 +52,7 @@ The utility preserves other custom claims. To remove the claim, replace `grant` 
 4. The room appears automatically in the client feed. My matches excludes rooms outside hard constraints and ranks the remaining rooms.
 5. Edit the listing from its author's live listing form. It returns to pending and disappears from public results until approved again.
 
-The sample-data toggle shows fictional fixtures only. `npm run data:generate` creates 5,000 fictional profiles and 2,000 fictional listings locally in `.demo-data/matching.json`; it never uploads records or creates Authentication users. Do not import these into the production database.
+The client feed contains only approved live listings; fictional examples are not exposed. `npm run data:generate` creates 5,000 fictional profiles and 2,000 fictional listings locally in `.demo-data/matching.json`; it never uploads records or creates Authentication users. Do not import these into the production database.
 
 ## Local checks
 

@@ -361,3 +361,49 @@ test("unsupported listing categories cannot be validated or recommended", () => 
   assert.equal(matchListing(profile(), retired), null);
   assert.deepEqual(rankListings(profile(), [retired]), []);
 });
+
+test("changing saved preferences changes ranking without mutating the source feed", () => {
+  const quiet = room({
+    id: "quiet",
+    type: "Room for rent",
+    habits: { ...room().habits, noise: 1 },
+  });
+  const lively = room({
+    id: "lively",
+    type: "Room for rent",
+    habits: { ...room().habits, noise: 5 },
+  });
+  const listings = [lively, quiet];
+  const p = profile();
+  p.preferences.noise = 1;
+  assert.deepEqual(
+    rankListings(p, listings).map((r) => r.listing.id),
+    ["quiet", "lively"],
+  );
+  p.preferences.noise = 5;
+  assert.deepEqual(
+    rankListings(p, listings).map((r) => r.listing.id),
+    ["lively", "quiet"],
+  );
+  p.preferences.essential = ["noise"];
+  assert.deepEqual(
+    rankListings(p, listings).map((r) => r.listing.id),
+    ["lively"],
+  );
+  p.maxBudget = 4000;
+  assert.deepEqual(rankListings(p, listings), []);
+  assert.deepEqual(
+    listings.map((l) => l.id),
+    ["lively", "quiet"],
+  );
+});
+
+test("recommendations exclude the signed-in client's own posts", () => {
+  const own = room({ id: "mine", authorUid: "client-1" });
+  const other = room({ id: "other", authorUid: "client-2" });
+  assert.deepEqual(
+    rankListings(profile(), [own, other], "client-1").map((r) => r.listing.id),
+    ["other"],
+  );
+  assert.equal(rankListings(profile(), [own, other]).length, 2);
+});
