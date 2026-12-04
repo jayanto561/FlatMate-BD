@@ -38,3 +38,11 @@ export {
   removeUser,
 } from './db.js'
 export type { ListingData, RequestData, UserProfile, UserPanel } from './db.js'
+
+export * from './matching'
+export * from './matching-store'
+export {
+  MatchingProfile,
+  ListingPublisher,
+  MatchingReview,
+} from './MatchingForms'

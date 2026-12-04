@@ -1,21 +1,99 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true && !suspendedIn('admin_users'); }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function suspendedIn(panel) {
+      return exists(/databases/$(database)/documents/$(panel)/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/$(panel)/$(request.auth.uid)).data.status == 'suspended';
+    }
+    function active() {
+      return signedIn() && !suspendedIn('client_users') && !suspendedIn('owner_users') && !suspendedIn('admin_users');
+    }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function number(v, min, max) { return v is number && v >= min && v <= max; }
+    function habits(h) {
+      return h is map && h.keys().hasOnly(['smoking','sleep','cleanliness','guests','noise']) &&
+        h.smoking in ['', 'No','Outside only','Yes'] && h.sleep in ['', 'Early','Normal','Night'] &&
+        h.cleanliness is int && number(h.cleanliness,0,5) && h.guests is int && number(h.guests,0,5) && h.noise is int && number(h.noise,0,5);
+    }
+    function prefs(p) {
+      return p is map && p.keys().hasOnly(['smoking','sleep','cleanliness','guests','noise','meal','gas','amenities','essential']) &&
+        p.smoking in ['', 'No','Outside only','Yes'] && p.sleep in ['', 'Early','Normal','Night'] &&
+        p.cleanliness is int && number(p.cleanliness,0,5) && p.guests is int && number(p.guests,0,5) && p.noise is int && number(p.noise,0,5) &&
+        p.meal in ['', 'Included','Self catering'] && p.gas in ['', 'Cylinder','Line','None'] && facilities(p.amenities) &&
+        p.essential is list && p.essential.size() <= 8 && p.essential.hasOnly(['smoking','sleep','cleanliness','guests','noise','meal','gas','amenities']);
+    }
+    function facilities(a) {
+      return a is list && a.size() <= 7 && a.hasOnly(['Wi-Fi','Furnished','Lift','Generator','Garage','Shared kitchen','Utensils']);
+    }
+    function date(d) { return d is string && (d == '' || d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')); }
+    function profile(p) {
+      return p.keys().hasOnly(['occupation','gender','area','minBudget','maxBudget','moveIn','habits','preferences','updatedAt']) &&
+        p.occupation in ['', 'Student','Job holder','Family','Other'] && p.gender in ['', 'Male','Female','Other'] &&
+        text(p.area,120) && p.area.size() > 0 && number(p.minBudget,0,1000000) && number(p.maxBudget,1,1000000) && p.minBudget <= p.maxBudget &&
+        date(p.moveIn) && habits(p.habits) && prefs(p.preferences) && p.updatedAt == request.time;
+    }
+    match /matching_profiles/{uid} {
+      allow read: if own(uid);
+      allow create, update: if own(uid) && active() && profile(request.resource.data);
+      allow delete: if own(uid);
+    }
+    function accountCreate(uid, role) {
+      let d = request.resource.data;
+      return own(uid) && d.keys().hasOnly(['uid','displayName','email','photoURL','provider','status','role','createdAt','lastLoginAt']) &&
+        d.uid == uid && d.role == role && d.status == 'active' && text(d.displayName,200) && text(d.email,320) && text(d.photoURL,2000) && text(d.provider,100) && d.createdAt == request.time && d.lastLoginAt == request.time;
+    }
+    function accountUpdate(uid) {
+      return own(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','email','photoURL','lastLoginAt']) &&
+        text(request.resource.data.displayName,200) && text(request.resource.data.email,320) && text(request.resource.data.photoURL,2000) && request.resource.data.lastLoginAt == request.time;
+    }
     match /client_users/{uid} {
-      allow read, write: if request.auth != null;
+      allow read: if own(uid) || admin();
+      allow create: if accountCreate(uid,'client') || admin();
+      allow update: if accountUpdate(uid) || admin();
+      allow delete: if admin();
     }
     match /owner_users/{uid} {
-      allow read, write: if request.auth != null;
+      allow read: if own(uid) || admin();
+      allow create: if accountCreate(uid,'owner') || admin();
+      allow update: if accountUpdate(uid) || admin();
+      allow delete: if admin();
     }
     match /admin_users/{uid} {
-      allow read, write: if request.auth != null;
+      allow read: if own(uid) || admin();
+      allow write: if admin();
+    }
+    function listing(d, id) {
+      return d.keys().hasOnly(['id','matchingVersion','title','area','rent','utilities','deposit','rentBasis','capacity','seats','availableFrom','availableUntil','tenantType','gender','type','authorUid','authorName','authorRole','description','amenities','meal','gas','habits','preferences','status','rejectionReason','updatedAt']) &&
+        d.id == id && d.matchingVersion == 1 && text(d.title,120) && d.title.size() > 0 && text(d.area,120) && d.area.size() > 0 &&
+        number(d.rent,1,1000000) && number(d.utilities,0,1000000) && number(d.deposit,0,1000000) && d.rentBasis in ['seat','room'] &&
+        d.capacity is int && number(d.capacity,1,50) && d.seats is int && number(d.seats,0,d.capacity) &&
+        date(d.availableFrom) && d.availableFrom != '' && date(d.availableUntil) && (d.availableUntil == '' || d.availableUntil >= d.availableFrom) &&
+        d.tenantType in ['', 'Student','Job holder','Family','Other'] && d.gender in ['', 'Male','Female','Other'] &&
+        d.type in ['Room for rent','Roommate needed','Sublet needed'] && text(d.authorUid,128) && text(d.authorName,200) && d.authorName.size() > 0 && d.authorRole in ['Owner','Student'] &&
+        text(d.description,2000) && d.description.size() > 0 && facilities(d.amenities) && d.meal in ['', 'Included','Self catering'] && d.gas in ['', 'Cylinder','Line','None'] && habits(d.habits) && prefs(d.preferences) && d.updatedAt == request.time;
     }
     match /listings/{id} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      allow read: if resource.data.status == 'approved' || own(resource.data.authorUid) || admin();
+      allow create: if active() && own(request.resource.data.authorUid) && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '';
+      allow update: if (active() && own(resource.data.authorUid) && request.resource.data.authorUid == resource.data.authorUid && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '') ||
+        (admin() && resource.data.status == 'pending' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','rejectionReason','updatedAt']) && request.resource.data.status in ['approved','rejected'] && text(request.resource.data.rejectionReason,1000) && (request.resource.data.status != 'rejected' || request.resource.data.rejectionReason.size() > 0) && request.resource.data.updatedAt == request.time);
+      allow delete: if admin();
+    }
+    match /listing_reviews/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.keys().hasOnly(['listingId','status','reason','reviewerUid','reviewedAt']) &&
+        request.resource.data.reviewerUid == request.auth.uid && request.resource.data.reviewedAt == request.time &&
+        request.resource.data.status in ['approved','rejected'] && text(request.resource.data.reason,1000) &&
+        getAfter(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.status == request.resource.data.status;
+      allow update, delete: if false;
     }
     match /requests/{id} {
-      allow read, write: if request.auth != null;
+      allow read: if admin() || own(resource.data.requesterUid);
+      allow create: if active() && own(request.resource.data.requesterUid) && request.resource.data.keys().hasOnly(['type','description','budget','area','requesterUid','requesterName','requesterEmail','createdAt']) && request.resource.data.type in ['room','roommate'] && text(request.resource.data.description,2000) && request.resource.data.createdAt == request.time;
+      allow delete: if admin() || own(resource.data.requesterUid);
     }
   }
 }

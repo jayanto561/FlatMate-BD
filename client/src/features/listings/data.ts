@@ -4,6 +4,9 @@ export interface Listing {
   title: string
   area: string
   rent: number
+  utilities?: number
+  deposit?: number
+  rentBasis?: string
   type: PostType
   author: string
   role: 'Owner' | 'Student'
@@ -321,7 +324,7 @@ export function filterListings(
     (p) =>
       p.status === 'approved' &&
       (!type || p.type === type) &&
-      p.rent <= maxRent &&
+      p.rent + (p.utilities ?? 0) <= maxRent &&
       `${p.title} ${p.area} ${p.author}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),

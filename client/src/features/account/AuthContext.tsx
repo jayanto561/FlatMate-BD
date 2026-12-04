@@ -62,8 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         displayName: signedInUser.displayName ?? '',
         email: signedInUser.email ?? '',
         photoURL: signedInUser.photoURL ?? '',
-        provider:
-          signedInUser.providerData[0]?.providerId ?? 'google.com',
+        provider: signedInUser.providerData[0]?.providerId ?? 'google.com',
       },
       'client',
     )

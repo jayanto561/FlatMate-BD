@@ -1,5 +1,13 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  MatchingProfile,
+  ListingPublisher,
+  watchMatchProfile,
+  watchMatchListings,
+  rankListings,
+} from '@shared'
+import type { MatchListing, MatchProfile, MatchResult } from '@shared'
+import { demoMatchingListings } from './features/listings/demo'
 import { GoogleLoginPage } from './features/account/GoogleLoginPage'
 import { UserMenu } from './features/account/UserMenu'
 import { useAuthContext } from './features/account/AuthContext'
@@ -9,16 +17,10 @@ import {
   NavLink,
   Route,
   Routes,
-  useNavigate,
   useParams,
 } from 'react-router-dom'
-import {
-  filterListings,
-  initialListings,
-  money,
-  postTypes,
-} from './features/listings/data'
-import type { Listing, PostType } from './features/listings/data'
+import { filterListings, money, postTypes } from './features/listings/data'
+import type { Listing } from './features/listings/data'
 
 function RoomImage({ listing }: { listing: Listing }) {
   return (
@@ -36,7 +38,7 @@ function RoomImage({ listing }: { listing: Listing }) {
     </div>
   )
 }
-function Card({ listing }: { listing: Listing }) {
+function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
   return (
     <article className="room-card">
       <Link to={`/rooms/${listing.id}`} aria-label={`View ${listing.title}`}>
@@ -57,8 +59,39 @@ function Card({ listing }: { listing: Listing }) {
         </div>
         <div className="price">
           <strong>৳{money(listing.rent)}</strong>
-          <span> / month</span>
+          <span> / {listing.rentBasis || 'seat'} / month</span>
         </div>
+        <p>
+          Utilities: ৳{money(listing.utilities ?? 0)} / month · Deposit: ৳
+          {money(listing.deposit ?? 0)}
+        </p>
+        {match && (
+          <div className="match-summary">
+            <strong>
+              {match.score === null
+                ? 'Not enough preference data'
+                : `${match.score}% preference alignment`}
+            </strong>
+            <p>
+              {match.coverage}% of requested preference weight evaluated
+              {match.mutual ? ' · Mutual match' : ''}
+            </p>
+            {match.reasons.map((r) => (
+              <p key={r}>✓ {r}</p>
+            ))}
+            {match.differences.map((r) => (
+              <p key={r}>{r}</p>
+            ))}
+            {match.unknown.length > 0 && (
+              <details>
+                <summary>Missing details ({match.unknown.length})</summary>
+                {match.unknown.map((r) => (
+                  <p key={r}>{r}</p>
+                ))}
+              </details>
+            )}
+          </div>
+        )}
         <div className="card-footer">
           <span className="avatar">{listing.author.slice(0, 1)}</span>
           <div>
@@ -77,13 +110,28 @@ function Card({ listing }: { listing: Listing }) {
     </article>
   )
 }
-function Feed({ listings }: { listings: Listing[] }) {
+function Feed({
+  listings,
+  matches,
+  matching = false,
+  hasProfile = false,
+  demo,
+  setDemo,
+}: {
+  listings: Listing[]
+  matches: MatchResult[]
+  matching?: boolean
+  hasProfile?: boolean
+  demo: boolean
+  setDemo: (v: boolean) => void
+}) {
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [maxRent, setMaxRent] = useState('')
   const [sort, setSort] = useState('recent')
+  const visible = matching ? matches.map((m) => toDisplay(m.listing)) : listings
   const filtered = filterListings(
-    listings,
+    visible,
     query,
     type,
     Number(maxRent) || Infinity,
@@ -92,7 +140,6 @@ function Feed({ listings }: { listings: Listing[] }) {
     filtered.sort((a, b) =>
       sort === 'low' ? a.rent - b.rent : b.rent - a.rent,
     )
-  else filtered.reverse()
   return (
     <>
       <section className="hero">
@@ -134,6 +181,36 @@ function Feed({ listings }: { listings: Listing[] }) {
           </div>
         </div>
       </section>
+      <section className="matching-panel">
+        <label>
+          <input
+            type="checkbox"
+            checked={demo}
+            onChange={(e) => setDemo(e.target.checked)}
+          />{' '}
+          Explore fictional demo listings
+        </label>
+        <p>
+          {demo
+            ? 'Synthetic examples only. These rooms are not available to rent.'
+            : 'Showing approved live listings.'}
+        </p>
+        {matching && (
+          <>
+            <p>
+              Scores describe preference alignment and do not guarantee
+              compatibility. Monthly budgets include listed utilities; deposits
+              are shown separately.
+            </p>
+            {!hasProfile && (
+              <p>
+                <Link to="/profile">Set up your matching profile</Link> to see
+                recommendations.
+              </p>
+            )}
+          </>
+        )}
+      </section>
       <section className="search-bar" aria-label="Search rooms">
         <label className="search-field">
           Where do you want to live?
@@ -172,7 +249,9 @@ function Feed({ listings }: { listings: Listing[] }) {
             <label className="sort-label">
               Sort by
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="recent">Newest first</option>
+                <option value="recent">
+                  {matching ? 'Best match' : 'Newest first'}
+                </option>
                 <option value="low">Rent: low to high</option>
                 <option value="high">Rent: high to low</option>
               </select>
@@ -191,12 +270,21 @@ function Feed({ listings }: { listings: Listing[] }) {
           </div>
           <p className="results" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? 'place' : 'places'} to
-            explore <span>· Sample listings</span>
+            explore{' '}
+            <span>· {demo ? 'Fictional samples' : 'Live listings'}</span>
           </p>
           {filtered.length ? (
             <div className="room-grid">
               {filtered.map((p) => (
-                <Card key={p.id} listing={p} />
+                <Card
+                  key={p.id}
+                  listing={p}
+                  match={
+                    matching
+                      ? matches.find((m) => m.listing.id === p.id)
+                      : undefined
+                  }
+                />
               ))}
             </div>
           ) : (
@@ -250,107 +338,6 @@ function Feed({ listings }: { listings: Listing[] }) {
     </>
   )
 }
-function PostForm({ add }: { add: (listing: Listing) => void }) {
-  const navigate = useNavigate()
-  const role = 'Student'
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const data = new FormData(e.currentTarget)
-    add({
-      id: crypto.randomUUID(),
-      title: String(data.get('title')).trim(),
-      area: String(data.get('area')).trim(),
-      rent: Number(data.get('rent')),
-      seats: Number(data.get('seats')),
-      type: data.get('type') as PostType,
-      author: String(data.get('author')).trim(),
-      role,
-      description: String(data.get('description')).trim(),
-      amenities: ['Details to be confirmed'],
-      status: 'pending',
-      image: 'photo-1615874959474-d609969a20ed',
-    })
-    navigate('/submitted')
-  }
-  return (
-    <section className="narrow">
-      <p className="eyebrow">MAKE ROOM FOR SOMEONE NEW</p>
-      <h1>Post your room</h1>
-      <p className="intro">
-        Find a roommate or share a sublet. Posts go through approval before
-        appearing in the feed.
-      </p>
-      <form className="post-form" onSubmit={submit}>
-        <label>
-          Post type
-          <select key={role} name="type">
-            {['Roommate needed', 'Sublet needed'].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Your name
-          <input name="author" required maxLength={80} />
-        </label>
-        <label>
-          Post title
-          <input
-            name="title"
-            required
-            maxLength={100}
-            placeholder="e.g. One seat available in our shared flat"
-          />
-        </label>
-        <label>
-          Area and city
-          <input
-            name="area"
-            required
-            maxLength={100}
-            placeholder="e.g. Dhanmondi, Dhaka"
-          />
-        </label>
-        <div className="form-row">
-          <label>
-            Monthly rent per room / seat (৳)
-            <input name="rent" type="number" min="1" max="1000000" required />
-          </label>
-          <label>
-            Available seats
-            <input
-              name="seats"
-              type="number"
-              min="1"
-              max="50"
-              defaultValue="1"
-              required
-            />
-          </label>
-        </div>
-        <label>
-          Describe the room
-          <input type="hidden" name="role" value={role} />
-          <textarea
-            name="description"
-            rows={5}
-            required
-            minLength={20}
-            maxLength={2000}
-            placeholder="Mention facilities, shared costs, availability, and the kind of household you have."
-          />
-        </label>
-        <p className="demo-note">
-          Demo submission: kept only until this page is refreshed. No post is
-          sent to a server.
-        </p>
-        <button className="button" type="submit">
-          Submit for approval
-        </button>
-      </form>
-    </section>
-  )
-}
 function Detail({ listings }: { listings: Listing[] }) {
   const { id } = useParams()
   const listing = listings.find((p) => p.id === id && p.status === 'approved')
@@ -384,15 +371,85 @@ function Detail({ listings }: { listings: Listing[] }) {
         {listing.seats === 1 ? 'seat' : 'seats'}
       </p>
       <p className="demo-note">
-        This is a sample listing with an illustrative photo. Contact and room
-        requests will be available when accounts are connected.
+        Photos are illustrative. Confirm availability and costs with the poster.
+        Room enquiries are not connected yet.
       </p>
     </section>
   )
 }
+function toDisplay(l: MatchListing): Listing {
+  return {
+    id: l.id,
+    title: l.title,
+    area: l.area,
+    rent: l.rent,
+    utilities: l.utilities,
+    deposit: l.deposit,
+    rentBasis: l.rentBasis,
+    type: l.type as Listing['type'],
+    author: l.authorName,
+    role: l.authorRole,
+    seats: l.seats,
+    description: `${l.description} Monthly utilities: ৳${l.utilities}. Deposit: ৳${l.deposit}. Rent basis: per ${l.rentBasis}. Available from ${l.availableFrom || 'date unconfirmed'}${l.availableUntil ? ` until ${l.availableUntil}` : ''}.`,
+    amenities: l.amenities,
+    status: l.status,
+    image: 'photo-1615874959474-d609969a20ed',
+  }
+}
 export default function App() {
-  const [listings, setListings] = useState(initialListings)
   const { user, loading } = useAuthContext()
+  const [live, setLive] = useState<MatchListing[]>([])
+  const [profile, setProfile] = useState<MatchProfile | null>(null)
+  const [profileUid, setProfileUid] = useState('')
+  const [demo, setDemo] = useState(false)
+  const [error, setError] = useState('')
+  const [feedLoading, setFeedLoading] = useState(true)
+  useEffect(
+    () =>
+      watchMatchListings(
+        'public',
+        '',
+        (l) => {
+          setLive(l)
+          setFeedLoading(false)
+          setError('')
+        },
+        (e) => {
+          setError(e.message)
+          setFeedLoading(false)
+        },
+      ),
+    [],
+  )
+  useEffect(() => {
+    if (!user) return
+    return watchMatchProfile(
+      user.uid,
+      (p) => {
+        setProfile(p)
+        setProfileUid(user.uid)
+      },
+      (e) => {
+        setProfile(null)
+        setProfileUid('')
+        setError(e.message)
+      },
+    )
+  }, [user])
+  const activeProfile = user && profileUid === user.uid ? profile : null
+  const source = demo ? demoMatchingListings : live
+  const listings = source.map(toDisplay)
+  const matches = activeProfile ? rankListings(activeProfile, source) : []
+  const feed = (matching = false) => (
+    <Feed
+      listings={listings}
+      matches={matches}
+      matching={matching}
+      hasProfile={!!activeProfile}
+      demo={demo}
+      setDemo={setDemo}
+    />
+  )
   return (
     <BrowserRouter>
       <a className="skip-link" href="#main">
@@ -406,7 +463,8 @@ export default function App() {
           <NavLink to="/" end>
             Find a room
           </NavLink>
-          <NavLink to="/dashboard">Dashboard</NavLink>
+          <NavLink to="/matches">My matches</NavLink>
+          <NavLink to="/profile">Preferences</NavLink>
         </nav>
         <div className="header-actions">
           <Link className="button header-post" to="/post">
@@ -425,14 +483,44 @@ export default function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
+        {error && (
+          <p className="matching-panel" role="alert">
+            Unable to load data: {error}
+          </p>
+        )}
+        {feedLoading && !demo && <p role="status">Loading approved rooms…</p>}
         <Routes>
           <Route path="/login" element={<GoogleLoginPage />} />
-          <Route path="/" element={<Feed listings={listings} />} />
-          <Route path="/dashboard" element={<Feed listings={listings} />} />
+          <Route path="/" element={feed()} />
+          <Route path="/dashboard" element={feed(true)} />
+          <Route path="/matches" element={feed(true)} />
+          <Route
+            path="/profile"
+            element={
+              user ? (
+                <MatchingProfile key={user.uid} uid={user.uid} />
+              ) : (
+                <section className="matching-panel">
+                  <h1>Your preferences</h1>
+                  <Link to="/login">Sign in to save your matching profile</Link>
+                </section>
+              )
+            }
+          />
           <Route
             path="/post"
             element={
-              <PostForm add={(p) => setListings((prev) => [...prev, p])} />
+              user ? (
+                <ListingPublisher
+                  key={user.uid}
+                  uid={user.uid}
+                  name={user.displayName || 'Room sharer'}
+                />
+              ) : (
+                <section className="matching-panel">
+                  <Link to="/login">Sign in to publish a room</Link>
+                </section>
+              )
             }
           />
           <Route path="/rooms/:id" element={<Detail listings={listings} />} />
@@ -443,9 +531,8 @@ export default function App() {
                 <span className="success-mark">✓</span>
                 <h1>Your post is awaiting approval</h1>
                 <p>
-                  In this demo, this submission stays pending locally. Admin
-                  review will be connected through the backend. Refreshing
-                  resets demo changes.
+                  Your submission is saved in Firestore and will appear after
+                  admin approval.
                 </p>
                 <Link className="button" to="/">
                   Back to rooms
@@ -469,7 +556,7 @@ export default function App() {
           FlatMate<span>BD</span>
         </Link>
         <p>A place for you. People like you.</p>
-        <small>FlatMate BD · Sample posts and illustrative photos</small>
+        <small>FlatMate BD · Illustrative photos</small>
       </footer>
     </BrowserRouter>
   )

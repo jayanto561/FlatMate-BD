@@ -14,6 +14,8 @@
     "typecheck": "npm --prefix shared run typecheck && npm --prefix client run typecheck && npm --prefix owner run typecheck && npm --prefix admin run typecheck",
     "format": "npm --prefix shared run format && npm --prefix client run format && npm --prefix owner run format && npm --prefix admin run format",
     "format:check": "npm --prefix shared run format:check && npm --prefix client run format:check && npm --prefix owner run format:check && npm --prefix admin run format:check",
-    "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix owner run check && npm --prefix admin run check"
+    "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix owner run check && npm --prefix admin run check",
+    "test:matching": "node --test tests/matching.test.mjs",
+    "data:generate": "python3 scripts/generate_matching_data.py"
   }
 }

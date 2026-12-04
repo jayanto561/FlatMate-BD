@@ -76,7 +76,7 @@ export interface ListingData {
   amenities: string[]
   description: string
   image?: string
-  type: string          // 'Room for rent' | 'Roommate needed' | 'Sublet needed'
+  type: string // 'Room for rent' | 'Roommate needed' | 'Sublet needed'
   authorUid: string
   authorName: string
   authorRole: 'Owner' | 'Student'
@@ -186,7 +186,7 @@ export interface UserProfile {
   displayName: string
   email: string
   photoURL: string
-  provider: string              // e.g. 'google.com'
+  provider: string // e.g. 'google.com'
   status: 'active' | 'suspended'
   role: 'client' | 'owner' | 'admin'
   createdAt: ReturnType<typeof serverTimestamp>
@@ -231,10 +231,17 @@ export async function fetchUsers(
   panel: UserPanel = 'client',
 ): Promise<(UserProfile & { id: string })[]> {
   const snap = await getDocs(usersCol(panel))
-  const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as UserProfile) }))
+  const rows = snap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as UserProfile),
+  }))
   return rows.sort((a, b) => {
-    const ta = (a.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0
-    const tb = (b.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0
+    const ta =
+      (a.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ??
+      0
+    const tb =
+      (b.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ??
+      0
     return tb - ta
   })
 }

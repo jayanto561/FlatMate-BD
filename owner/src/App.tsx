@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   onAuth,
+  ListingPublisher,
   signInWithGoogle,
   signOutUser,
   upsertUser,
@@ -101,7 +102,14 @@ const initialRequests = [
     status: 'Accepted',
   },
 ]
-const tabs = ['Overview', 'Property details', 'Rooms', 'Services', 'Requests']
+const tabs = [
+  'Overview',
+  'Property details',
+  'Rooms',
+  'Services',
+  'Requests',
+  'Live listings',
+]
 export default function App() {
   const [ownerUser, setOwnerUser] = useState<User | null>(null)
   const [tab, setTab] = useState('Overview')
@@ -284,7 +292,8 @@ export default function App() {
           </div>
           <p className="demo-note">
             Sample data for preview. Changes stay in this page until refresh;
-            other panels are not connected yet.
+            use Live listings to publish rooms to the connected admin and client
+            apps.
           </p>
           {notice && (
             <p className="notice" role="status">
@@ -650,6 +659,21 @@ export default function App() {
               </form>
             </div>
           )}
+          {tab === 'Live listings' &&
+            (ownerUser ? (
+              <ListingPublisher
+                key={ownerUser.uid}
+                uid={ownerUser.uid}
+                name={ownerUser.displayName || property.name}
+                owner
+              />
+            ) : (
+              <section className="card">
+                <p>
+                  Sign in with Google to publish and manage live room listings.
+                </p>
+              </section>
+            ))}
           {tab === 'Requests' && (
             <section className="card">
               <h2>Student room requests</h2>

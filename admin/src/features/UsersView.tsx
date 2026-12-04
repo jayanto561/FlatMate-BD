@@ -113,13 +113,14 @@ export function UsersView() {
 
   const activeUser = users.find((u) => u.id === selected)
 
-  async function handleStatusChange(uid: string, status: UserProfile['status']) {
+  async function handleStatusChange(
+    uid: string,
+    status: UserProfile['status'],
+  ) {
     setBusy(true)
     try {
       await setUserStatus(uid, status, panel)
-      setUsers((prev) =>
-        prev.map((u) => (u.id === uid ? { ...u, status } : u)),
-      )
+      setUsers((prev) => prev.map((u) => (u.id === uid ? { ...u, status } : u)))
       setNotice(`Status updated to "${status}".`)
     } catch {
       setNotice('Failed to update status.')
@@ -132,10 +133,10 @@ export function UsersView() {
     setBusy(true)
     try {
       await setUserRole(uid, role, panel)
-      setUsers((prev) =>
-        prev.map((u) => (u.id === uid ? { ...u, role } : u)),
+      setUsers((prev) => prev.map((u) => (u.id === uid ? { ...u, role } : u)))
+      setNotice(
+        `Profile label updated to "${role}". Administrator access requires a trusted Firebase custom claim.`,
       )
-      setNotice(`Role updated to "${role}".`)
     } catch {
       setNotice('Failed to update role.')
     } finally {
@@ -144,7 +145,12 @@ export function UsersView() {
   }
 
   async function handleRemove(uid: string, name: string) {
-    if (!confirm(`Remove user "${name}" from ${USER_PANEL_COLLECTIONS[panel]}? This cannot be undone.`)) return
+    if (
+      !confirm(
+        `Remove user "${name}" from ${USER_PANEL_COLLECTIONS[panel]}? This cannot be undone.`,
+      )
+    )
+      return
     setBusy(true)
     try {
       await removeUser(uid, panel)
@@ -161,7 +167,11 @@ export function UsersView() {
   return (
     <>
       {/* Panel collection switcher */}
-      <div className="tabs" style={{ marginBottom: '18px' }} aria-label="User credential folders">
+      <div
+        className="tabs"
+        style={{ marginBottom: '18px' }}
+        aria-label="User credential folders"
+      >
         {PANEL_TABS.map((t) => (
           <button
             key={t.key}
@@ -187,7 +197,9 @@ export function UsersView() {
         </div>
         <div>
           <span>Suspended</span>
-          <strong>{users.filter((u) => u.status === 'suspended').length}</strong>
+          <strong>
+            {users.filter((u) => u.status === 'suspended').length}
+          </strong>
           <small>Access restricted</small>
         </div>
         <div>
@@ -207,7 +219,14 @@ export function UsersView() {
       <section className="card">
         <div className="section-title">
           <h2>{PANEL_TABS.find((t) => t.key === panel)?.label ?? 'Users'}</h2>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              alignItems: 'flex-end',
+              flexWrap: 'wrap',
+            }}
+          >
             <label className="search-label">
               Search users
               <input
@@ -260,7 +279,9 @@ export function UsersView() {
         </div>
 
         <p className="count" aria-live="polite">
-          {loading ? 'Loading…' : `${filtered.length} user${filtered.length !== 1 ? 's' : ''}`}
+          {loading
+            ? 'Loading…'
+            : `${filtered.length} user${filtered.length !== 1 ? 's' : ''}`}
         </p>
 
         {error && <p className="u-error">{error}</p>}
@@ -307,7 +328,9 @@ export function UsersView() {
                         </span>
                       </td>
                       <td>
-                        <span className={`status ${u.status === 'active' ? 'approved' : 'rejected'}`}>
+                        <span
+                          className={`status ${u.status === 'active' ? 'approved' : 'rejected'}`}
+                        >
                           {u.status}
                         </span>
                       </td>
@@ -344,10 +367,7 @@ export function UsersView() {
               </div>
               {activeUser.displayName || activeUser.email}
             </h2>
-            <button
-              className="text-button"
-              onClick={() => setSelected(null)}
-            >
+            <button className="text-button" onClick={() => setSelected(null)}>
               Close
             </button>
           </div>
@@ -386,7 +406,11 @@ export function UsersView() {
 
           {/* Admin actions */}
           <div className="u-actions-section">
-            <h3>Change role</h3>
+            <h3>Change profile role label</h3>
+            <p>
+              This changes the profile label only. Admin access is granted
+              through Firebase custom claims using a trusted server.
+            </p>
             <div className="u-action-row">
               {ROLE_OPTIONS.map((r) => (
                 <button
@@ -405,14 +429,18 @@ export function UsersView() {
             <h3>Change status</h3>
             <div className="u-action-row">
               <button
-                className={activeUser.status === 'active' ? 'primary' : 'secondary'}
+                className={
+                  activeUser.status === 'active' ? 'primary' : 'secondary'
+                }
                 disabled={busy || activeUser.status === 'active'}
                 onClick={() => handleStatusChange(activeUser.id, 'active')}
               >
                 Set active
               </button>
               <button
-                className={activeUser.status === 'suspended' ? 'danger' : 'secondary'}
+                className={
+                  activeUser.status === 'suspended' ? 'danger' : 'secondary'
+                }
                 disabled={busy || activeUser.status === 'suspended'}
                 onClick={() => handleStatusChange(activeUser.id, 'suspended')}
               >

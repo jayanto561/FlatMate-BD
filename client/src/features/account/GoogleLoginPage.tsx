@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuthContext } from './AuthContext'
 
 export function GoogleLoginPage() {
@@ -15,8 +15,7 @@ export function GoogleLoginPage() {
 
   // Already signed in → redirect to dashboard
   if (!loading && user) {
-    navigate('/dashboard', { replace: true })
-    return null
+    return <Navigate to="/dashboard" replace />
   }
 
   async function handleGoogleLogin() {
@@ -49,13 +48,13 @@ export function GoogleLoginPage() {
           fits your life.
         </h1>
         <p>
-          Sign in with your Google account to browse rooms, save favourites, and
-          connect with owners and flatmates.
+          Sign in with your Google account to save your living preferences, find
+          compatible rooms, and publish a listing.
         </p>
         <ul>
           <li>Browse all available rooms</li>
-          <li>Save your preferences</li>
-          <li>Contact owners and flatmates</li>
+          <li>Save your matching preferences</li>
+          <li>Find rooms that fit your habits</li>
         </ul>
         <Link className="text-link" to="/">
           Keep browsing without logging in

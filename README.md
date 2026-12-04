@@ -1,51 +1,52 @@
-# FlatMate BD — three React frontends
+# FlatMate BD
 
-Three independent React + TypeScript + Vite applications, using Tailwind CSS. The original `frontend/` app is now `client/`.
+Three React + TypeScript + Vite apps, with shared Firebase authentication, Firestore helpers and deterministic room matching.
 
 | Folder | Purpose | Development URL |
 | --- | --- | --- |
-| `client/` | Public room feed, client onboarding/profile, roommate and sublet posts | http://localhost:5173 |
-| `owner/` | Hostel/hotel profile, room inventory, services, student enquiries | http://localhost:5174 |
-| `admin/` | Property, room, service, roommate and sublet submission reviews | http://localhost:5175 |
+| `client/` | Public room feed, matching preferences, recommendations, roommate/sublet posts | http://localhost:5173 |
+| `owner/` | Property demonstration and live room listing publication | http://localhost:5174 |
+| `admin/` | Live room moderation and user management, plus sample property/service queues | http://localhost:5175 |
+| `shared/` | Firebase setup, matching engine, shared forms and data access |
 
 ## Start locally
 
-Use Node.js 24 and npm. Dependencies are already installed. On a fresh checkout, run `npm run setup` from the root.
-
-Run each panel in its own terminal from `Jayanto/`:
+Use Node.js 24 and npm. Run `npm run setup` for app dependencies, configure each app's `.env.local` from its `.env.example` with the same Firebase project, and start each app in a separate terminal:
 
 ```sh
 npm run dev:client
-```
-
-```sh
 npm run dev:owner
-```
-
-```sh
 npm run dev:admin
 ```
 
-`npm run dev` also starts the client. If an old server is still running from the former `frontend/` directory, stop it with Ctrl+C before restarting. Each app uses a fixed port and reports an error if that port is occupied.
+Each app uses a fixed port. `npm run dev` starts the client. The apps import shared modules through the `@shared` alias; React is deduplicated in Vite.
 
-Each folder is independently runnable: `cd owner`, `npm ci`, `npm run dev`, for example. Each has its own package manifest, lockfile, source, build configuration, and `dist/` output. No source imports cross between app folders.
+## Matching
 
-## What is implemented
+Signed-in clients save private preferences at `/profile` and view results at `/matches` or `/dashboard`. Matching first enforces approved status, available seats, budget including utilities, location, move-in date and explicit listing eligibility. Essential conditions cannot be offset by a high score. Soft preferences use configurable weights and partial ordinal similarity. Missing answers are excluded from the score and reduce coverage. Zero applicable weights produce no percentage.
 
-- Client: 18 published fictional room posts (owner rentals, roommate requests, sublets), public filtering/sorting/detail pages, top-right login entry, four-step profile questionnaire, demo profile editing/clearing, and dashboard feed after demo onboarding. Google sign-in remains explicitly unavailable. Student posts remain pending locally.
-- Owner: editable property name/type, address, manager/contact, description and total room count; room creation, seat capacity and availability, rent; service creation and pricing; accepting/declining student enquiries. Changed property/room/service data is marked pending review. Acceptance does not reserve or decrement a seat.
-- Admin: searchable review queues by submission type and status, detail inspection, approval, rejection with a required explanation, counts, and session review history.
+Shared-room posts can evaluate both parties' preferences and use the lower directional score. Ordinary owner rentals do not score a landlord's personal preferences. Explanations come from the scoring calculation; percentages measure preference alignment and do not predict a successful living arrangement. Religion is not collected by the new matching feature or used in ranking.
 
-## Demo boundaries
+The public feed defaults to approved Firestore listings. A separate toggle displays fictional examples. Owners publish/edit rooms under **Live listings**; clients publish roommate/sublet posts at `/post`. Edits return listings to pending. Administrators approve or reject under **Live listings**, with a rejection reason and a transactional review record. Updates stream across the three apps.
 
-All three panels have separate in-memory sample datasets. They do not synchronize: an owner submission does not yet appear in the admin app, and an admin decision does not change the client feed. Refreshing resets changes. There is no actual authentication, role enforcement, server storage, messaging, Google integration, or production audit log. Client preferences are not persisted or transmitted. Religion and sharing preferences are optional and do not filter the public feed. Sample listing photos are illustrative external Unsplash images.
+## Firebase setup
 
-Backend instructions remain deferred. The PDF's proposed backend technologies are not implementation decisions. Connect real sessions, permission checks, shared APIs, and persistent storage later.
+**Publish the new `firestore.rules` and grant an administrator custom claim before using live moderation.** Complete steps are in [Firebase setup](docs/firebase-setup.md). The former email-based admin shortcut and Firestore role field no longer authorize administration.
 
-## Checks and builds
+Profiles, listings and review history persist in Firestore. The older owner property/inventory/service/enquiry screens and admin sample submission categories remain local demonstrations. There is no connected messaging, seat reservation, payments, identity verification or production image upload. Photos remain illustrative. Existing legacy listing records are not automatically migrated into the matching schema.
 
-From the root, `npm run check` checks all three applications (TypeScript, lint, formatting, production builds). `npm run build` builds all three. `npm run format` formats all three. These scripts can also be run inside an individual app.
+## Checks and sample data
 
-For local production previews, run `npm run build` and then `npm run preview` inside the desired folder. Preview ports are 6173 (client), 6174 (owner), and 6175 (admin). Deploy each `dist/` independently; the client needs SPA fallback to `index.html`. Nothing has been deployed.
+```sh
+npm run test:matching
+npm run check
+npm run data:generate
+```
 
-See `docs/requirements.md` for the PDF-derived requirements and scope evolution.
+`check` covers TypeScript, lint, formatting and production builds. The generator creates 5,000 fictional profiles and 2,000 fictional listings in `.demo-data/matching.json`, using a fixed seed and sensible constraints. It never writes to Firebase. Use `python3 scripts/generate_matching_data.py --help` to change counts, seed or output.
+
+For Firestore permission tests, install the optional tooling with `npm --prefix tools ci` and run `npm --prefix tools run test:rules` (Java required). Tooling also includes the trusted admin-claim utility; it is not bundled into the frontends.
+
+Each app's `dist/` is independently deployable; the client needs SPA fallback to `index.html`. This implementation does not deploy the apps or publish Firebase rules.
+
+See [requirements](docs/requirements.md) for the original scope and its evolution.

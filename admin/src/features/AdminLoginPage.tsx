@@ -94,7 +94,11 @@ export function AdminLoginPage({ externalError }: AdminLoginPageProps) {
               disabled={busy}
             />
           </label>
-          <button className="primary admin-login-submit" type="submit" disabled={busy}>
+          <button
+            className="primary admin-login-submit"
+            type="submit"
+            disabled={busy}
+          >
             {busy ? 'Signing in…' : 'Sign in to Admin'}
           </button>
         </form>

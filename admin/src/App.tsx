@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react'
-import { doc, getDoc } from 'firebase/firestore'
 import {
-  getDb,
   onAuth,
+  MatchingReview,
   signOutUser,
   upsertUser,
-  setUserRole,
-  USER_PANEL_COLLECTIONS,
   type User,
 } from '@shared'
 import { UsersView } from './features/UsersView'
 import { AdminLoginPage } from './features/AdminLoginPage'
 
-const PRIMARY_ADMIN_EMAIL = 'jayantosarkar1@gmail.com'
 type Submission = {
   id: number
   title: string
@@ -136,16 +132,15 @@ export default function App() {
         return
       }
 
-      const isPrimaryAdmin =
-        (u.email ?? '').toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase()
-
       try {
-        const snap = await getDoc(
-          doc(getDb(), USER_PANEL_COLLECTIONS.admin, u.uid),
-        )
-        const existingRole = snap.exists() ? snap.data()?.role : null
-
-        if (isPrimaryAdmin || existingRole === 'admin') {
+        const token = await u.getIdTokenResult(true)
+        if (token.claims.admin !== true) {
+          await signOutUser()
+          setAdminUser(null)
+          setAuthError(
+            'Access denied. An administrator must grant your account the admin custom claim.',
+          )
+        } else {
           await upsertUser(
             {
               uid: u.uid,
@@ -157,28 +152,13 @@ export default function App() {
             },
             'admin',
           )
-          if (isPrimaryAdmin && existingRole && existingRole !== 'admin') {
-            await setUserRole(u.uid, 'admin', 'admin')
-          }
           setAuthError(null)
           setAdminUser(u)
-        } else {
-          await signOutUser()
-          setAdminUser(null)
-          setAuthError(
-            'Access denied: this account does not have admin privileges.',
-          )
         }
       } catch (err) {
-        console.error('Admin auth verification failed:', err)
-        if (isPrimaryAdmin) {
-          setAuthError(null)
-          setAdminUser(u)
-        } else {
-          await signOutUser()
-          setAdminUser(null)
-          setAuthError('Unable to verify admin access. Please try again.')
-        }
+        console.error('Admin verification failed:', err)
+        setAdminUser(null)
+        setAuthError('Unable to verify admin access. Please sign in again.')
       } finally {
         setAuthLoading(false)
       }
@@ -186,6 +166,7 @@ export default function App() {
     return unsubscribe
   }, [])
   const categories = [
+    'Live listings',
     'All submissions',
     'Property',
     'Room',
@@ -315,8 +296,8 @@ export default function App() {
             {view === 'Activity'
               ? 'Review activity'
               : view === 'Users'
-              ? 'Users'
-              : 'Review & approve'}
+                ? 'Users'
+                : 'Review & approve'}
           </h1>
           <p className="subtitle">
             {view === 'Users'
@@ -325,205 +306,215 @@ export default function App() {
           </p>
           <p className="demo-note">
             Submissions queue uses sample data. The Users section reads live
-            data from Firestore.
+            data from Firestore. Live listings is the connected room review
+            queue.
           </p>
-          {view === 'Users' ? (
+          {view === 'Live listings' ? (
+            <MatchingReview key={adminUser.uid} uid={adminUser.uid} />
+          ) : view === 'Users' ? (
             <UsersView />
           ) : (
             <>
-          <div className="stats">            <div>
-              <span>Awaiting review</span>
-              <strong>
-                {records.filter((r) => r.status === 'Pending').length}
-              </strong>
-              <small>Across all submission types</small>
-            </div>
-            <div>
-              <span>Approved</span>
-              <strong>
-                {records.filter((r) => r.status === 'Approved').length}
-              </strong>
-              <small>Demo publication decisions</small>
-            </div>
-            <div>
-              <span>Rejected</span>
-              <strong>
-                {records.filter((r) => r.status === 'Rejected').length}
-              </strong>
-              <small>Changes requested</small>
-            </div>
-            <div>
-              <span>Total submissions</span>
-              <strong>{records.length}</strong>
-              <small>Sample queue</small>
-            </div>
-          </div>
-          {message && (
-            <p className="notice" role="status">
-              {message}
-            </p>
-          )}
-          {view === 'Activity' ? (
-            <section className="card">
-              <h2>Actions in this session</h2>
-              <p>This local history is a preview, not a server audit log.</p>
-              {audit.length ? (
-                audit.map((a, i) => (
-                  <p className="list-row" key={`${i}-${a}`}>
-                    {a}
-                  </p>
-                ))
-              ) : (
-                <div className="empty">
-                  Approve or reject a submission to see review activity here.
+              <div className="stats">
+                {' '}
+                <div>
+                  <span>Awaiting review</span>
+                  <strong>
+                    {records.filter((r) => r.status === 'Pending').length}
+                  </strong>
+                  <small>Across all submission types</small>
                 </div>
-              )}
-            </section>
-          ) : (
-            <>
-              <section className="card">
-                <div className="section-title">
-                  <h2>{view}</h2>
-                  <label className="search-label">
-                    Search submissions
-                    <input
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Name, property, or area"
-                    />
-                  </label>
+                <div>
+                  <span>Approved</span>
+                  <strong>
+                    {records.filter((r) => r.status === 'Approved').length}
+                  </strong>
+                  <small>Demo publication decisions</small>
                 </div>
-                <div className="tabs">
-                  {['Pending', 'Approved', 'Rejected'].map((s) => (
-                    <button
-                      key={s}
-                      aria-pressed={status === s}
-                      onClick={() => {
-                        setStatus(s)
-                        setSelected(null)
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                <div>
+                  <span>Rejected</span>
+                  <strong>
+                    {records.filter((r) => r.status === 'Rejected').length}
+                  </strong>
+                  <small>Changes requested</small>
                 </div>
-                <p className="count" aria-live="polite">
-                  {rows.length} submissions
+                <div>
+                  <span>Total submissions</span>
+                  <strong>{records.length}</strong>
+                  <small>Sample queue</small>
+                </div>
+              </div>
+              {message && (
+                <p className="notice" role="status">
+                  {message}
                 </p>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Submission</th>
-                        <th>Submitted by</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((r) => (
-                        <tr key={r.id}>
-                          <td>
-                            <span className="category">{r.category}</span>
-                            <strong>{r.title}</strong>
-                            <small>{r.location}</small>
-                          </td>
-                          <td>{r.submittedBy}</td>
-                          <td>
-                            <span
-                              className={`status ${r.status.toLowerCase()}`}
-                            >
-                              {r.status}
-                            </span>
-                          </td>
-                          <td>
-                            <button
-                              className="secondary"
-                              onClick={() => {
-                                setSelected(r.id)
-                                setReason('')
-                                setMessage('')
-                                requestAnimationFrame(() =>
-                                  document
-                                    .getElementById('review-heading')
-                                    ?.focus(),
-                                )
-                              }}
-                            >
-                              {r.status === 'Pending'
-                                ? 'Review'
-                                : 'View details'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!rows.length && (
-                  <div className="empty">
-                    No submissions match this view. Try another status or
-                    search.
-                  </div>
-                )}
-              </section>
-              {active && (
-                <section
-                  className="card review-detail"
-                  aria-labelledby="review-heading"
-                >
-                  <div className="section-title">
-                    <h2 id="review-heading" tabIndex={-1}>
-                      {active.title}
-                    </h2>
-                    <button
-                      className="text-button"
-                      onClick={() => setSelected(null)}
-                    >
-                      Close details
-                    </button>
-                  </div>
-                  <span className="category">{active.category}</span>
+              )}
+              {view === 'Activity' ? (
+                <section className="card">
+                  <h2>Actions in this session</h2>
                   <p>
-                    {active.submittedBy} · {active.location}
+                    This local history is a preview, not a server audit log.
                   </p>
-                  <p className="description">{active.details}</p>
-                  {active.reason && (
-                    <p className="notice">Rejection reason: {active.reason}</p>
-                  )}
-                  {active.status === 'Pending' && (
-                    <>
-                      <label>
-                        Reason for rejection (required only when rejecting)
-                        <textarea
-                          rows={3}
-                          maxLength={1000}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          placeholder="Explain what should be corrected."
-                        />
-                      </label>
-                      <div className="actions">
-                        <button
-                          className="primary"
-                          onClick={() => review('Approved')}
-                        >
-                          Approve submission
-                        </button>
-                        <button
-                          className="danger"
-                          onClick={() => review('Rejected')}
-                        >
-                          Reject with reason
-                        </button>
-                      </div>
-                    </>
+                  {audit.length ? (
+                    audit.map((a, i) => (
+                      <p className="list-row" key={`${i}-${a}`}>
+                        {a}
+                      </p>
+                    ))
+                  ) : (
+                    <div className="empty">
+                      Approve or reject a submission to see review activity
+                      here.
+                    </div>
                   )}
                 </section>
+              ) : (
+                <>
+                  <section className="card">
+                    <div className="section-title">
+                      <h2>{view}</h2>
+                      <label className="search-label">
+                        Search submissions
+                        <input
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Name, property, or area"
+                        />
+                      </label>
+                    </div>
+                    <div className="tabs">
+                      {['Pending', 'Approved', 'Rejected'].map((s) => (
+                        <button
+                          key={s}
+                          aria-pressed={status === s}
+                          onClick={() => {
+                            setStatus(s)
+                            setSelected(null)
+                          }}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="count" aria-live="polite">
+                      {rows.length} submissions
+                    </p>
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Submission</th>
+                            <th>Submitted by</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((r) => (
+                            <tr key={r.id}>
+                              <td>
+                                <span className="category">{r.category}</span>
+                                <strong>{r.title}</strong>
+                                <small>{r.location}</small>
+                              </td>
+                              <td>{r.submittedBy}</td>
+                              <td>
+                                <span
+                                  className={`status ${r.status.toLowerCase()}`}
+                                >
+                                  {r.status}
+                                </span>
+                              </td>
+                              <td>
+                                <button
+                                  className="secondary"
+                                  onClick={() => {
+                                    setSelected(r.id)
+                                    setReason('')
+                                    setMessage('')
+                                    requestAnimationFrame(() =>
+                                      document
+                                        .getElementById('review-heading')
+                                        ?.focus(),
+                                    )
+                                  }}
+                                >
+                                  {r.status === 'Pending'
+                                    ? 'Review'
+                                    : 'View details'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {!rows.length && (
+                      <div className="empty">
+                        No submissions match this view. Try another status or
+                        search.
+                      </div>
+                    )}
+                  </section>
+                  {active && (
+                    <section
+                      className="card review-detail"
+                      aria-labelledby="review-heading"
+                    >
+                      <div className="section-title">
+                        <h2 id="review-heading" tabIndex={-1}>
+                          {active.title}
+                        </h2>
+                        <button
+                          className="text-button"
+                          onClick={() => setSelected(null)}
+                        >
+                          Close details
+                        </button>
+                      </div>
+                      <span className="category">{active.category}</span>
+                      <p>
+                        {active.submittedBy} · {active.location}
+                      </p>
+                      <p className="description">{active.details}</p>
+                      {active.reason && (
+                        <p className="notice">
+                          Rejection reason: {active.reason}
+                        </p>
+                      )}
+                      {active.status === 'Pending' && (
+                        <>
+                          <label>
+                            Reason for rejection (required only when rejecting)
+                            <textarea
+                              rows={3}
+                              maxLength={1000}
+                              value={reason}
+                              onChange={(e) => setReason(e.target.value)}
+                              placeholder="Explain what should be corrected."
+                            />
+                          </label>
+                          <div className="actions">
+                            <button
+                              className="primary"
+                              onClick={() => review('Approved')}
+                            >
+                              Approve submission
+                            </button>
+                            <button
+                              className="danger"
+                              onClick={() => review('Rejected')}
+                            >
+                              Reject with reason
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </section>
+                  )}
+                </>
               )}
             </>
-          )}
-          </>
           )}
         </main>
         <footer>

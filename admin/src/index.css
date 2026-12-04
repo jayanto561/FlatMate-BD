@@ -754,9 +754,18 @@
     border-radius: 20px;
     text-transform: capitalize;
   }
-  .u-role-client  { background: #e8f5f1; color: #17755d; }
-  .u-role-owner   { background: #fff4e0; color: #a0620b; }
-  .u-role-admin   { background: #e8eaf6; color: #3949ab; }
+  .u-role-client {
+    background: #e8f5f1;
+    color: #17755d;
+  }
+  .u-role-owner {
+    background: #fff4e0;
+    color: #a0620b;
+  }
+  .u-role-admin {
+    background: #e8eaf6;
+    color: #3949ab;
+  }
 
   /* Row highlight when selected */
   .row-selected {
