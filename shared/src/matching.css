@@ -87,3 +87,13 @@
   margin: 6px 0;
   font-size: 0.85rem;
 }
+
+.matching-panel .rental-kind-picker {
+  max-width: 360px;
+  margin-bottom: 24px;
+  font-weight: 650;
+}
+.apartment-price-note {
+  align-self: center;
+  font-size: 0.9rem;
+}

@@ -1,3 +1,5 @@
+import { listingTypes } from './matching'
+import type { ListingType } from './matching'
 /**
  * Shared Firestore helpers.
  *
@@ -76,7 +78,7 @@ export interface ListingData {
   amenities: string[]
   description: string
   image?: string
-  type: string // 'Room for rent' | 'Roommate needed' | 'Sublet needed'
+  type: ListingType
   authorUid: string
   authorName: string
   authorRole: 'Owner' | 'Student'
@@ -90,6 +92,8 @@ export interface ListingData {
 export async function createListing(
   data: Omit<ListingData, 'status' | 'createdAt' | 'updatedAt'>,
 ): Promise<string> {
+  if (!listingTypes.includes(data.type))
+    throw new Error('Choose a supported listing type.')
   const ref = await addDoc(listingsCol(), {
     ...data,
     status: 'pending',
@@ -122,7 +126,9 @@ export async function rejectListing(
 /** Fetch a single listing by ID. */
 export async function getListing(listingId: string) {
   const snap = await getDoc(doc(getDb(), 'listings', listingId))
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+  return snap.exists() && listingTypes.includes(snap.data().type)
+    ? { id: snap.id, ...snap.data() }
+    : null
 }
 
 /** Fetch listings, optionally filtered by status. */
@@ -133,7 +139,9 @@ export async function fetchListings(
   if (status) constraints.unshift(where('status', '==', status))
   const q = query(listingsCol(), ...constraints)
   const snap = await getDocs(q)
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  return snap.docs
+    .filter((d) => listingTypes.includes(d.data().type))
+    .map((d) => ({ id: d.id, ...d.data() }))
 }
 
 /* ------------------------------------------------------------------ */

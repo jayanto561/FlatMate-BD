@@ -27,21 +27,92 @@ export interface MatchProfile {
   habits: Habits
   preferences: Preferences
 }
+export interface ApartmentDetails {
+  rooms: number | null
+  bedrooms: number | null
+  bathrooms: number | null
+  balconies: number | null
+  kitchens: number | null
+  floor: number | null
+  areaSqft: number | null
+  livingRoom: boolean | null
+  diningRoom: boolean | null
+}
+export const emptyApartmentDetails = (): ApartmentDetails => ({
+  rooms: 3,
+  bedrooms: 2,
+  bathrooms: 2,
+  balconies: 1,
+  kitchens: 1,
+  floor: 1,
+  areaSqft: 1000,
+  livingRoom: true,
+  diningRoom: true,
+})
+export function apartmentSummary(a: ApartmentDetails) {
+  const count = (v: number | null, label: string) =>
+    v == null ? `${label}: Not provided` : `${v} ${label}`
+  const yesNo = (v: boolean | null) =>
+    v == null ? 'Not provided' : v ? 'Yes' : 'No'
+  return `${count(a.rooms, 'rooms')} · ${count(a.bedrooms, 'bedrooms')} · ${count(a.bathrooms, 'bathrooms')} · ${count(a.balconies, 'balconies')} · ${count(a.kitchens, 'kitchens')} · ${count(a.areaSqft, 'sq ft')} · ${a.floor == null ? 'Floor: Not provided' : a.floor === 0 ? 'Ground floor' : `Floor ${a.floor}`} · Living room: ${yesNo(a.livingRoom)} · Dining room: ${yesNo(a.diningRoom)}`
+}
+export const smokingRequirements = {
+  any: 'No restriction — smokers and non-smokers welcome',
+  'non-smoker': 'Non-smokers only',
+  'outside-only': 'Smoking outside only',
+  smoker: 'Smokers only',
+} as const
+export type SmokingRequirement = keyof typeof smokingRequirements
+export function smokingRequirementLabel(value?: SmokingRequirement) {
+  return smokingRequirements[value ?? 'any']
+}
+function meetsSmokingRequirement(
+  requirement: SmokingRequirement | undefined,
+  habit: string,
+) {
+  switch (requirement ?? 'any') {
+    case 'any':
+      return true
+    case 'non-smoker':
+      return habit === 'No'
+    case 'outside-only':
+      return habit === 'No' || habit === 'Outside only'
+    case 'smoker':
+      return habit === 'Yes' || habit === 'Outside only'
+    default:
+      return false
+  }
+}
+export const listingTypes = [
+  'Room for rent',
+  'Apartment for rent',
+  'Roommate needed',
+] as const
+export type ListingType = (typeof listingTypes)[number]
 export interface MatchListing {
   id: string
   title: string
+  propertyId?: string
+  unitName?: string
+  needsCompletion?: boolean
+  importSource?: { file: string; rowId: string; raw: Record<string, string> }
+  allowedTenantTypes?: string[]
+  occupancyStatus?: 'available' | 'rented' | 'unavailable'
   area: string
   rent: number
-  utilities: number
+  utilities: number | null
   deposit: number
   rentBasis: string
+  rentalKind?: 'room' | 'apartment'
+  apartment?: ApartmentDetails | null
   capacity: number
   seats: number
   availableFrom: string
   availableUntil: string
   tenantType: string
+  smokingRequirement?: SmokingRequirement
   gender: string
-  type: string
+  type: ListingType
   authorUid: string
   authorName: string
   authorRole: 'Owner' | 'Student'
@@ -85,11 +156,14 @@ export const emptyMatchListing = (): Omit<MatchListing, 'id'> => ({
   utilities: 0,
   deposit: 0,
   rentBasis: 'seat',
+  rentalKind: 'room',
+  apartment: null,
   capacity: 1,
   seats: 1,
   availableFrom: '',
   availableUntil: '',
   tenantType: '',
+  smokingRequirement: 'any',
   gender: '',
   type: 'Roommate needed',
   authorUid: '',
@@ -182,6 +256,9 @@ export function matchListing(
   profile: MatchProfile,
   listing: MatchListing,
 ): MatchResult | null {
+  if (!listingTypes.includes(listing.type)) return null
+  // Unknown extra costs cannot satisfy a hard total-monthly-budget constraint.
+  if (listing.utilities == null) return null
   const cost = listing.rent + listing.utilities
   if (
     listing.status !== 'approved' ||
@@ -192,9 +269,18 @@ export function matchListing(
     return null
   if (profile.area && !normal(listing.area).includes(normal(profile.area)))
     return null
-  if (listing.tenantType && listing.tenantType !== profile.occupation)
+  if (listing.needsCompletion) return null
+  if (
+    listing.allowedTenantTypes?.length
+      ? !listing.allowedTenantTypes.includes(profile.occupation)
+      : listing.tenantType && listing.tenantType !== profile.occupation
+  )
     return null
   if (listing.gender && listing.gender !== profile.gender) return null
+  if (
+    !meetsSmokingRequirement(listing.smokingRequirement, profile.habits.smoking)
+  )
+    return null
   // Unknown dates cannot satisfy a specified move-in requirement.
   if (
     profile.moveIn &&
@@ -211,7 +297,9 @@ export function matchListing(
   })
   if (forward.blocked) return null
   const reverse =
-    listing.type === 'Room for rent'
+    listing.type === 'Room for rent' ||
+    listing.type === 'Apartment for rent' ||
+    listing.rentalKind === 'apartment'
       ? null
       : alignment(listing.preferences, profile.habits)
   if (reverse?.blocked) return null
@@ -227,6 +315,11 @@ export function matchListing(
       : forward.coverage,
     reasons: [
       ...forward.reasons,
+      ...(listing.smokingRequirement && listing.smokingRequirement !== 'any'
+        ? [
+            `Smoking requirement met: ${smokingRequirementLabel(listing.smokingRequirement)}`,
+          ]
+        : []),
       ...(mutual ? [`Household preference alignment: ${reverse!.score}%`] : []),
     ],
     differences: [
@@ -263,6 +356,98 @@ export function validateProfile(p: MatchProfile) {
     throw new Error('Enter an area and a valid budget range.')
 }
 export function validateListing(l: Omit<MatchListing, 'id'>) {
+  if (!listingTypes.includes(l.type))
+    throw new Error('Choose a supported listing type.')
+  if (
+    l.allowedTenantTypes !== undefined &&
+    (!Array.isArray(l.allowedTenantTypes) ||
+      l.allowedTenantTypes.some(
+        (t) => !['Student', 'Job holder', 'Family', 'Other'].includes(t),
+      ))
+  )
+    throw new Error('Choose valid allowed tenant types.')
+  if (
+    l.propertyId !== undefined &&
+    (typeof l.propertyId !== 'string' || l.propertyId.length > 128)
+  )
+    throw new Error('Choose a valid property.')
+  if (
+    l.unitName !== undefined &&
+    (typeof l.unitName !== 'string' || l.unitName.length > 100)
+  )
+    throw new Error('Enter a valid room or apartment number.')
+  if (
+    l.occupancyStatus !== undefined &&
+    (!['available', 'rented', 'unavailable'].includes(l.occupancyStatus) ||
+      (l.occupancyStatus === 'available' ? l.seats <= 0 : l.seats !== 0))
+  )
+    throw new Error(
+      'Availability status must agree with the number of available seats or apartments.',
+    )
+
+  if (
+    l.smokingRequirement !== undefined &&
+    !Object.hasOwn(smokingRequirements, l.smokingRequirement)
+  )
+    throw new Error('Choose a valid tenant smoking requirement.')
+  if (
+    l.rentalKind !== undefined &&
+    !['room', 'apartment'].includes(l.rentalKind)
+  )
+    throw new Error('Choose Room or Apartment.')
+  if (l.rentalKind === 'apartment') {
+    const a = l.apartment
+    if (!a)
+      throw new Error(
+        'Provide an apartment layout object; unknown values may be left blank.',
+      )
+    const bounds = {
+      rooms: [1, 50],
+      bedrooms: [0, 50],
+      bathrooms: [1, 50],
+      balconies: [0, 50],
+      kitchens: [1, 10],
+      floor: [0, 200],
+      areaSqft: [100, 100000],
+    } as const
+    for (const key of Object.keys(bounds) as (keyof typeof bounds)[]) {
+      const v = a[key],
+        [min, max] = bounds[key]
+      if (v !== null && (!Number.isInteger(v) || v < min || v > max))
+        throw new Error(
+          'Check apartment room counts, floor and size; leave unknown details blank.',
+        )
+    }
+    if (a.bedrooms !== null && a.rooms !== null && a.bedrooms > a.rooms)
+      throw new Error('Bedrooms cannot exceed total rooms.')
+    if (
+      [a.livingRoom, a.diningRoom].some(
+        (v) => v !== null && typeof v !== 'boolean',
+      )
+    )
+      throw new Error(
+        'Choose Yes, No or Not provided for living and dining rooms.',
+      )
+    if (
+      l.type !== 'Apartment for rent' ||
+      l.authorRole !== 'Owner' ||
+      l.rentBasis !== 'apartment' ||
+      l.capacity !== 1 ||
+      ![0, 1].includes(l.seats)
+    )
+      throw new Error(
+        'An apartment must be an owner listing priced for the whole apartment, with available or unavailable status.',
+      )
+  } else if (
+    l.apartment != null ||
+    l.rentBasis === 'apartment' ||
+    l.type === 'Apartment for rent'
+  ) {
+    throw new Error(
+      'Room listings must use room or seat pricing and cannot include apartment details.',
+    )
+  }
+
   if (
     !l.title.trim() ||
     !l.area.trim() ||
@@ -270,13 +455,14 @@ export function validateListing(l: Omit<MatchListing, 'id'>) {
     !l.authorUid ||
     !l.authorName.trim()
   )
-    throw new Error('Complete the room details and sign in before publishing.')
+    throw new Error(
+      'Complete the listing details and sign in before publishing.',
+    )
   if (
-    ![l.rent, l.utilities, l.deposit, l.capacity, l.seats].every(
-      Number.isFinite,
-    ) ||
+    ![l.rent, l.deposit, l.capacity, l.seats].every(Number.isFinite) ||
     l.rent <= 0 ||
-    l.utilities < 0 ||
+    (l.utilities !== null &&
+      (!Number.isFinite(l.utilities) || l.utilities < 0)) ||
     l.deposit < 0 ||
     !Number.isInteger(l.capacity) ||
     !Number.isInteger(l.seats) ||
@@ -286,8 +472,46 @@ export function validateListing(l: Omit<MatchListing, 'id'>) {
   )
     throw new Error('Check rent, shared costs and available seats.')
   if (
-    !l.availableFrom ||
-    (l.availableUntil && l.availableUntil < l.availableFrom)
+    (l.availableFrom && !/^\d{4}-\d{2}-\d{2}$/.test(l.availableFrom)) ||
+    (l.availableUntil &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(l.availableUntil) ||
+        (l.availableFrom && l.availableUntil < l.availableFrom)))
   )
     throw new Error('Enter a valid availability date range.')
+}
+
+/** Switch modes while retaining shared address, pricing and facility answers. */
+export function changeRentalKind(
+  l: MatchListing,
+  kind: 'room' | 'apartment',
+): MatchListing {
+  if ((l.rentalKind ?? 'room') === kind) return l
+  if (kind === 'apartment')
+    return {
+      ...l,
+      rentalKind: kind,
+      apartment: emptyApartmentDetails(),
+      type: 'Apartment for rent',
+      rentBasis: 'apartment',
+      capacity: 1,
+      seats:
+        l.occupancyStatus === 'rented' || l.occupancyStatus === 'unavailable'
+          ? 0
+          : 1,
+      meal: '',
+      habits: emptyHabits(),
+      preferences: emptyPreferences(),
+    }
+  return {
+    ...l,
+    rentalKind: kind,
+    apartment: null,
+    type: 'Room for rent',
+    rentBasis: 'seat',
+    capacity: 1,
+    seats:
+      l.occupancyStatus === 'rented' || l.occupancyStatus === 'unavailable'
+        ? 0
+        : 1,
+  }
 }

@@ -2,12 +2,12 @@
 
 Three React + TypeScript + Vite apps, with shared Firebase authentication, Firestore helpers and deterministic room matching.
 
-| Folder | Purpose | Development URL |
-| --- | --- | --- |
-| `client/` | Public room feed, matching preferences, recommendations, roommate/sublet posts | http://localhost:5173 |
-| `owner/` | Property demonstration and live room listing publication | http://localhost:5174 |
-| `admin/` | Live room moderation and user management, plus sample property/service queues | http://localhost:5175 |
-| `shared/` | Firebase setup, matching engine, shared forms and data access |
+| Folder    | Purpose                                                                       | Development URL       |
+| --------- | ----------------------------------------------------------------------------- | --------------------- |
+| `client/` | Public room feed, matching preferences, recommendations, roommate posts       | http://localhost:5173 |
+| `owner/`  | Multiple properties, rental inventory and live room/apartment publication     | http://localhost:5174 |
+| `admin/`  | Live room moderation and user management, plus sample property/service queues | http://localhost:5175 |
+| `shared/` | Firebase setup, matching engine, shared forms and data access                 |
 
 ## Start locally
 
@@ -27,13 +27,13 @@ Signed-in clients save private preferences at `/profile` and view results at `/m
 
 Shared-room posts can evaluate both parties' preferences and use the lower directional score. Ordinary owner rentals do not score a landlord's personal preferences. Explanations come from the scoring calculation; percentages measure preference alignment and do not predict a successful living arrangement. Religion is not collected by the new matching feature or used in ranking.
 
-The public feed defaults to approved Firestore listings. A separate toggle displays fictional examples. Owners publish/edit rooms under **Live listings**; clients publish roommate/sublet posts at `/post`. Edits return listings to pending. Administrators approve or reject under **Live listings**, with a rejection reason and a transactional review record. Updates stream across the three apps.
+The public feed defaults to approved Firestore listings. A separate toggle displays fictional examples. Owners add houses under **Property details**, then publish/edit their rooms and apartments under **Live listings** or the selected property; clients publish roommate posts at `/post`. Edits return listings to pending. Administrators approve or reject under **Live listings**, with a rejection reason and a transactional review record. Updates stream across the three apps.
 
 ## Firebase setup
 
 **Publish the new `firestore.rules` and grant an administrator custom claim before using live moderation.** Complete steps are in [Firebase setup](docs/firebase-setup.md). The former email-based admin shortcut and Firestore role field no longer authorize administration.
 
-Profiles, listings and review history persist in Firestore. The older owner property/inventory/service/enquiry screens and admin sample submission categories remain local demonstrations. There is no connected messaging, seat reservation, payments, identity verification or production image upload. Photos remain illustrative. Existing legacy listing records are not automatically migrated into the matching schema.
+Profiles, listings and review history persist in Firestore. Owner properties and their linked rental inventory persist in Firestore. The owner Services/Requests screens and admin sample submission categories remain local demonstrations. The separate Rooms menu has been removed. There is no connected messaging, seat reservation, payments, identity verification or production image upload. Photos remain illustrative. Existing legacy listing records are not automatically migrated into the matching schema.
 
 ## Checks and sample data
 

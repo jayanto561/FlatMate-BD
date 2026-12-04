@@ -3,6 +3,7 @@ import {
   doc,
   setDoc,
   deleteDoc,
+  deleteField,
   onSnapshot,
   query,
   where,
@@ -10,7 +11,7 @@ import {
   runTransaction,
 } from 'firebase/firestore'
 import { getDb } from './db'
-import { validateListing, validateProfile } from './matching'
+import { validateListing, validateProfile, listingTypes } from './matching'
 import type { MatchListing, MatchProfile } from './matching'
 export function watchMatchProfile(
   uid: string,
@@ -60,7 +61,11 @@ export function watchMatchListings(
               (b.data().updatedAt?.toMillis?.() ?? 0) -
               (a.data().updatedAt?.toMillis?.() ?? 0),
           )
-          .filter((d) => d.data().matchingVersion === 1)
+          .filter(
+            (d) =>
+              d.data().matchingVersion === 1 &&
+              listingTypes.includes(d.data().type),
+          )
           .map((d) => ({ ...d.data(), id: d.id }) as MatchListing),
       ),
     fail,
@@ -68,6 +73,13 @@ export function watchMatchListings(
 }
 export async function saveMatchListing(listing: MatchListing) {
   validateListing(listing)
+  if (
+    listing.authorRole === 'Owner' &&
+    (!listing.propertyId || !listing.unitName?.trim())
+  )
+    throw new Error(
+      'Choose a property and enter a unique room or apartment number before submitting.',
+    )
   const ref = listing.id
     ? doc(getDb(), 'listings', listing.id)
     : doc(collection(getDb(), 'listings'))
@@ -75,6 +87,7 @@ export async function saveMatchListing(listing: MatchListing) {
     ...listing,
     id: ref.id,
     matchingVersion: 1,
+    ...(listing.importSource ? { needsCompletion: false } : {}),
     status: 'pending',
     rejectionReason: '',
     updatedAt: serverTimestamp(),
@@ -97,8 +110,22 @@ export async function reviewMatchListing(
       throw new Error(
         'This listing has already been reviewed. Refresh the queue.',
       )
+    if (status === 'approved') {
+      validateListing(current.data() as MatchListing)
+    }
+    if (status === 'approved' && current.data()?.importSource) {
+      tx.set(doc(db, 'listing_import_sources', id), {
+        ownerUid: current.data()!.authorUid,
+        source: current.data()!.importSource,
+        archivedAt: serverTimestamp(),
+      })
+    }
     tx.update(ref, {
       status,
+      ...(status === 'approved' && current.data()?.importSource
+        ? { importSource: deleteField() }
+        : {}),
+      ...(status === 'approved' ? { needsCompletion: false } : {}),
       rejectionReason: reason.trim(),
       updatedAt: serverTimestamp(),
     })

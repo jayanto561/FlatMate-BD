@@ -159,3 +159,205 @@ test("invalid budgets, capacity and date ranges are rejected", () => {
   assert.throws(() => validateListing(room({ availableUntil: "2025-01-01" })));
   assert.doesNotThrow(() => validateListing(room()));
 });
+
+test("apartment mode uses whole-unit pricing and clears roommate conditions", async () => {
+  const { changeRentalKind, emptyApartmentDetails } =
+    await import("../shared/src/matching.ts");
+  const l = room({ authorRole: "Owner" });
+  l.habits.smoking = "Yes";
+  l.preferences.smoking = "No";
+  const a = changeRentalKind(l, "apartment");
+  assert.equal(a.type, "Apartment for rent");
+  assert.equal(a.rentBasis, "apartment");
+  assert.equal(a.capacity, 1);
+  assert.equal(a.seats, 1);
+  assert.deepEqual(a.apartment, emptyApartmentDetails());
+  assert.equal(a.habits.smoking, "");
+  assert.equal(a.preferences.smoking, "");
+  assert.doesNotThrow(() => validateListing(a));
+  const restored = changeRentalKind(a, "room");
+  assert.equal(restored.apartment, null);
+  assert.equal(restored.rentBasis, "seat");
+  assert.equal(restored.type, "Room for rent");
+});
+test("apartment validation requires sensible dimensions and whole-unit pricing", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(room({ authorRole: "Owner" }), "apartment");
+  for (const extra of [
+    { bedrooms: 4, rooms: 3 },
+    { bathrooms: 0 },
+    { balconies: -1 },
+    { kitchens: 0 },
+    { floor: 1.5 },
+    { areaSqft: 0 },
+    { livingRoom: "yes" },
+  ]) {
+    assert.throws(() =>
+      validateListing({ ...a, apartment: { ...a.apartment, ...extra } }),
+    );
+  }
+  for (const extra of [
+    { apartment: null },
+    { rentBasis: "seat" },
+    { capacity: 2 },
+    { seats: 2 },
+    { authorRole: "Student" },
+    { type: "Roommate needed" },
+  ])
+    assert.throws(() => validateListing({ ...a, ...extra }));
+  assert.doesNotThrow(() => validateListing({ ...a, seats: 0 }));
+});
+test("apartment budget is the whole rent and unavailable apartments are excluded", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(
+    room({ authorRole: "Owner", rent: 20000 }),
+    "apartment",
+  );
+  assert.equal(matchListing(profile(), a), null);
+  assert.notEqual(matchListing({ ...profile(), maxBudget: 25000 }, a), null);
+  assert.equal(
+    matchListing({ ...profile(), maxBudget: 25000 }, { ...a, seats: 0 }),
+    null,
+  );
+});
+test("legacy room records without rental kind remain valid", () => {
+  const l = room();
+  delete l.rentalKind;
+  delete l.apartment;
+  assert.doesNotThrow(() => validateListing(l));
+});
+
+test("owner smoking requirements filter both rooms and apartments by stated habits", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const policies = {
+    any: ["No", "Outside only", "Yes", ""],
+    "non-smoker": ["No"],
+    "outside-only": ["No", "Outside only"],
+    smoker: ["Outside only", "Yes"],
+  };
+  for (const kind of ["room", "apartment"]) {
+    const listing = changeRentalKind(
+      room({ authorRole: "Owner", type: "Room for rent" }),
+      kind,
+    );
+    for (const [requirement, accepted] of Object.entries(policies)) {
+      for (const habit of ["No", "Outside only", "Yes", ""]) {
+        const p = profile();
+        p.habits.smoking = habit;
+        const result = matchListing(p, {
+          ...listing,
+          smokingRequirement: requirement,
+        });
+        assert.equal(
+          result !== null,
+          accepted.includes(habit),
+          `${kind} ${requirement} ${habit || "unknown"}`,
+        );
+        if (result && requirement !== "any")
+          assert.ok(
+            result.reasons.some((r) =>
+              r.startsWith("Smoking requirement met:"),
+            ),
+          );
+      }
+    }
+  }
+});
+test("smoking restrictions survive kind changes and high scores cannot override them", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const l = room({
+    authorRole: "Owner",
+    type: "Room for rent",
+    smokingRequirement: "non-smoker",
+  });
+  const apartment = changeRentalKind(l, "apartment");
+  assert.equal(apartment.smokingRequirement, "non-smoker");
+  assert.equal(
+    changeRentalKind(apartment, "room").smokingRequirement,
+    "non-smoker",
+  );
+  const p = profile();
+  p.habits.smoking = "Yes";
+  p.preferences.gas = "Line";
+  assert.equal(matchListing(p, { ...apartment, gas: "Line" }), null);
+});
+test("legacy smoking requirements default to unrestricted and invalid policies are rejected", () => {
+  const l = room();
+  delete l.smokingRequirement;
+  assert.notEqual(matchListing(profile(), l), null);
+  assert.doesNotThrow(() => validateListing(l));
+  assert.throws(() => validateListing({ ...l, smokingRequirement: "invalid" }));
+  assert.equal(
+    matchListing(profile(), { ...l, smokingRequirement: "invalid" }),
+    null,
+  );
+});
+
+test("incomplete imported records never appear in matches and unknown layout is not invented", async () => {
+  const { apartmentSummary } = await import("../shared/src/matching.ts");
+  const l = room({
+    needsCompletion: true,
+    allowedTenantTypes: ["Student", "Job holder"],
+  });
+  assert.equal(matchListing({ ...profile(), occupation: "Student" }, l), null);
+  const description = apartmentSummary({
+    rooms: null,
+    bedrooms: 3,
+    bathrooms: null,
+    balconies: null,
+    kitchens: null,
+    floor: 5,
+    areaSqft: null,
+    livingRoom: null,
+    diningRoom: null,
+  });
+  assert.match(description, /3 bedrooms/);
+  assert.match(description, /bathrooms: Not provided/);
+  assert.match(description, /Living room: Not provided/);
+});
+test("multi-type tenant requirements retain every allowed occupation", () => {
+  const l = room({
+    tenantType: "",
+    allowedTenantTypes: ["Student", "Job holder"],
+  });
+  assert.notEqual(
+    matchListing({ ...profile(), occupation: "Student" }, l),
+    null,
+  );
+  assert.notEqual(
+    matchListing({ ...profile(), occupation: "Job holder" }, l),
+    null,
+  );
+  assert.equal(matchListing({ ...profile(), occupation: "Family" }, l), null);
+});
+
+test("optional apartment details and unknown extra costs stay explicit without inventing values", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(room({ authorRole: "Owner" }), "apartment");
+  a.apartment = {
+    rooms: null,
+    bedrooms: 3,
+    bathrooms: null,
+    balconies: null,
+    kitchens: null,
+    floor: 5,
+    areaSqft: null,
+    livingRoom: null,
+    diningRoom: null,
+  };
+  a.utilities = null;
+  a.availableFrom = "";
+  a.availableUntil = "";
+  assert.doesNotThrow(() => validateListing(a));
+  assert.equal(matchListing(profile(), a), null);
+  a.utilities = 0;
+  assert.notEqual(matchListing(profile(), a), null);
+  assert.equal(matchListing({ ...profile(), moveIn: "2026-12-04" }, a), null);
+});
+
+test("unsupported listing categories cannot be validated or recommended", () => {
+  const retired = room({ type: "Retired category" });
+  assert.throws(() => validateListing(retired), /supported listing type/);
+  assert.equal(matchListing(profile(), retired), null);
+  assert.deepEqual(rankListings(profile(), [retired]), []);
+});

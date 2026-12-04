@@ -37,12 +37,28 @@ after(async () => {
 });
 beforeEach(async () => {
   await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "owner_properties", "alice-property"), {
+      id: "alice-property",
+      ownerUid: "alice",
+      name: "Alice House",
+      kind: "House",
+      address: "Dhaka",
+      description: "",
+      contact: "",
+      phone: "",
+      email: "",
+      updatedAt: serverTimestamp(),
+    });
+  });
 });
 const db = (uid) =>
   env
     .authenticatedContext(uid, uid === "admin" ? { admin: true } : {})
     .firestore();
 const listing = () => ({
+  propertyId: "alice-property",
+  unitName: "Room 201",
   ...emptyMatchListing(),
   id: "room",
   title: "Test room",
@@ -240,6 +256,303 @@ test("a forged admin profile label does not authorize moderation", async () => {
   await assertFails(
     updateDoc(doc(db("bob"), "listings", "room"), {
       status: "approved",
+      rejectionReason: "",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+});
+
+test("owners can submit apartment details with whole-apartment pricing", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(
+    { ...listing(), authorRole: "Owner" },
+    "apartment",
+  );
+  await assertSucceeds(setDoc(doc(db("alice"), "listings", "room"), a));
+});
+test("apartment schema rejects invalid dimensions, seat pricing and missing layout", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(
+    { ...listing(), authorRole: "Owner" },
+    "apartment",
+  );
+  const ref = doc(db("alice"), "listings", "room");
+  for (const extra of [
+    { rentBasis: "seat" },
+    { capacity: 2 },
+    { seats: 2 },
+    { apartment: null },
+    { authorRole: "Student" },
+    { type: "Roommate needed" },
+  ])
+    await assertFails(setDoc(ref, { ...a, ...extra }));
+  for (const extra of [
+    { rooms: 0 },
+    { bedrooms: 4, rooms: 3 },
+    { bathrooms: 0 },
+    { balconies: -1 },
+    { kitchens: 0 },
+    { floor: 1.5 },
+    { areaSqft: 0 },
+    { livingRoom: "yes" },
+    { unexpected: true },
+  ])
+    await assertFails(
+      setDoc(ref, { ...a, apartment: { ...a.apartment, ...extra } }),
+    );
+});
+test("legacy rooms remain writable and room records cannot contain apartment layouts", async () => {
+  const l = listing();
+  delete l.rentalKind;
+  delete l.apartment;
+  await assertSucceeds(setDoc(doc(db("alice"), "listings", "room"), l));
+  const { emptyApartmentDetails } = await import("../shared/src/matching.ts");
+  await assertFails(
+    setDoc(doc(db("alice"), "listings", "room"), {
+      ...listing(),
+      apartment: emptyApartmentDetails(),
+    }),
+  );
+});
+
+test("approved apartments can be edited and returned to review without changing unit pricing", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const a = changeRentalKind(
+    { ...listing(), authorRole: "Owner" },
+    "apartment",
+  );
+  const ref = doc(db("alice"), "listings", "room");
+  await assertSucceeds(setDoc(ref, a));
+  await assertSucceeds(
+    updateDoc(doc(db("admin"), "listings", "room"), {
+      status: "approved",
+      rejectionReason: "",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(
+    setDoc(ref, {
+      ...a,
+      apartment: { ...a.apartment, balconies: 2 },
+      rent: 20000,
+      seats: 0,
+      updatedAt: serverTimestamp(),
+    }),
+  );
+});
+
+test("room and apartment smoking policies are saved and editable per post", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  for (const kind of ["room", "apartment"]) {
+    const l = changeRentalKind({ ...listing(), authorRole: "Owner" }, kind);
+    for (const policy of ["any", "non-smoker", "outside-only", "smoker"]) {
+      await assertSucceeds(
+        setDoc(doc(db("alice"), "listings", "room"), {
+          ...l,
+          smokingRequirement: policy,
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    }
+  }
+});
+test("invalid smoking policies are rejected and legacy posts without a policy remain valid", async () => {
+  const ref = doc(db("alice"), "listings", "room");
+  const l = listing();
+  delete l.smokingRequirement;
+  await assertSucceeds(setDoc(ref, l));
+  for (const policy of ["invalid", null, 42])
+    await assertFails(setDoc(ref, { ...l, smokingRequirement: policy }));
+});
+
+test("owners can create multiple properties and only read or edit their own", async () => {
+  const p = {
+    id: "new-house",
+    ownerUid: "bob",
+    name: "Bob House",
+    kind: "House",
+    address: "Dhaka",
+    description: "",
+    contact: "",
+    phone: "",
+    email: "",
+    updatedAt: serverTimestamp(),
+  };
+  await assertSucceeds(
+    setDoc(doc(db("bob"), "owner_properties", "new-house"), p),
+  );
+  await assertSucceeds(getDoc(doc(db("bob"), "owner_properties", "new-house")));
+  await assertFails(getDoc(doc(db("alice"), "owner_properties", "new-house")));
+  await assertFails(
+    updateDoc(doc(db("alice"), "owner_properties", "new-house"), {
+      name: "Changed",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(db("bob"), "owner_properties", "new-house"), {
+      name: "Bob Second Name",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(db("bob"), "owner_properties", "fake-house"), {
+      ...p,
+      id: "fake-house",
+      ownerUid: "alice",
+    }),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        env.unauthenticatedContext().firestore(),
+        "owner_properties",
+        "alice-property",
+      ),
+    ),
+  );
+});
+test("room and apartment posts can only link to properties owned by the author", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const ref = doc(db("alice"), "listings", "room");
+  const l = { ...listing(), authorRole: "Owner", occupancyStatus: "available" };
+  await assertSucceeds(setDoc(ref, l));
+  await assertFails(setDoc(ref, { ...l, propertyId: "missing-house" }));
+  await env.withSecurityRulesDisabled(async (c) =>
+    setDoc(doc(c.firestore(), "owner_properties", "bob-property"), {
+      ownerUid: "bob",
+    }),
+  );
+  await assertFails(setDoc(ref, { ...l, propertyId: "bob-property" }));
+  await assertSucceeds(setDoc(ref, changeRentalKind(l, "apartment")));
+});
+test("occupancy statuses must agree with vacancies", async () => {
+  const ref = doc(db("alice"), "listings", "room"),
+    l = listing();
+  await assertSucceeds(
+    setDoc(ref, { ...l, seats: 0, occupancyStatus: "rented" }),
+  );
+  await assertSucceeds(
+    setDoc(ref, { ...l, seats: 0, occupancyStatus: "unavailable" }),
+  );
+  await assertFails(setDoc(ref, { ...l, seats: 1, occupancyStatus: "rented" }));
+  await assertFails(
+    setDoc(ref, { ...l, seats: 0, occupancyStatus: "available" }),
+  );
+  await assertFails(setDoc(ref, { ...l, occupancyStatus: "invalid" }));
+});
+
+test("incomplete imported posts cannot be approved and their original source is immutable for owners", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const imported = {
+    ...changeRentalKind({ ...listing(), authorRole: "Owner" }, "apartment"),
+    needsCompletion: true,
+    importSource: {
+      file: "test.csv",
+      rowId: "row-1",
+      raw: { title: "Original" },
+    },
+  };
+  await env.withSecurityRulesDisabled(async (c) =>
+    setDoc(doc(c.firestore(), "listings", "room"), imported),
+  );
+  await assertFails(
+    updateDoc(doc(db("admin"), "listings", "room"), {
+      status: "approved",
+      rejectionReason: "",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(
+    setDoc(doc(db("alice"), "listings", "room"), {
+      ...imported,
+      needsCompletion: false,
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  const { deleteField } = await import("firebase/firestore");
+  await assertSucceeds(
+    updateDoc(doc(db("admin"), "listings", "room"), {
+      importSource: deleteField(),
+      status: "approved",
+      rejectionReason: "",
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(db("alice"), "listings", "room"), {
+      ...imported,
+      importSource: { file: "changed.csv" },
+      updatedAt: serverTimestamp(),
+    }),
+  );
+});
+
+test("apartments with explicitly unspecified optional details can be approved with private source retention", async () => {
+  const { changeRentalKind } = await import("../shared/src/matching.ts");
+  const { writeBatch, deleteField } = await import("firebase/firestore");
+  const a = {
+    ...changeRentalKind({ ...listing(), authorRole: "Owner" }, "apartment"),
+    needsCompletion: true,
+    utilities: null,
+    availableFrom: "",
+    apartment: {
+      rooms: null,
+      bedrooms: 3,
+      bathrooms: null,
+      balconies: null,
+      kitchens: null,
+      floor: 5,
+      areaSqft: null,
+      livingRoom: null,
+      diningRoom: null,
+    },
+    importSource: { rowId: "source-1", raw: { title: "Provided title" } },
+  };
+  await env.withSecurityRulesDisabled(async (c) =>
+    setDoc(doc(c.firestore(), "listings", "room"), a),
+  );
+  const adminDb = db("admin"),
+    batch = writeBatch(adminDb);
+  batch.set(doc(adminDb, "listing_import_sources", "room"), {
+    ownerUid: "alice",
+    source: a.importSource,
+    archivedAt: serverTimestamp(),
+  });
+  batch.update(doc(adminDb, "listings", "room"), {
+    status: "approved",
+    needsCompletion: false,
+    importSource: deleteField(),
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(
+    getDoc(doc(env.unauthenticatedContext().firestore(), "listings", "room")),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        env.unauthenticatedContext().firestore(),
+        "listing_import_sources",
+        "room",
+      ),
+    ),
+  );
+  await assertSucceeds(
+    getDoc(doc(db("alice"), "listing_import_sources", "room")),
+  );
+});
+
+test("unsupported listing categories cannot be created or approved", async () => {
+  const retired = { ...listing(), type: "Retired category" };
+  await assertFails(setDoc(doc(db("alice"), "listings", "room"), retired));
+  await env.withSecurityRulesDisabled(async (c) =>
+    setDoc(doc(c.firestore(), "listings", "room"), retired),
+  );
+  await assertFails(
+    updateDoc(doc(db("admin"), "listings", "room"), {
+      status: "approved",
+      needsCompletion: false,
       rejectionReason: "",
       updatedAt: serverTimestamp(),
     }),

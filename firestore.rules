@@ -16,12 +16,12 @@ service cloud.firestore {
     function habits(h) {
       return h is map && h.keys().hasOnly(['smoking','sleep','cleanliness','guests','noise']) &&
         h.smoking in ['', 'No','Outside only','Yes'] && h.sleep in ['', 'Early','Normal','Night'] &&
-        h.cleanliness is int && number(h.cleanliness,0,5) && h.guests is int && number(h.guests,0,5) && h.noise is int && number(h.noise,0,5);
+        h.cleanliness is int && h.cleanliness in [0,1,2,3,4,5] && h.guests is int && h.guests in [0,1,2,3,4,5] && h.noise is int && h.noise in [0,1,2,3,4,5];
     }
     function prefs(p) {
       return p is map && p.keys().hasOnly(['smoking','sleep','cleanliness','guests','noise','meal','gas','amenities','essential']) &&
         p.smoking in ['', 'No','Outside only','Yes'] && p.sleep in ['', 'Early','Normal','Night'] &&
-        p.cleanliness is int && number(p.cleanliness,0,5) && p.guests is int && number(p.guests,0,5) && p.noise is int && number(p.noise,0,5) &&
+        p.cleanliness is int && p.cleanliness in [0,1,2,3,4,5] && p.guests is int && p.guests in [0,1,2,3,4,5] && p.noise is int && p.noise in [0,1,2,3,4,5] &&
         p.meal in ['', 'Included','Self catering'] && p.gas in ['', 'Cylinder','Line','None'] && facilities(p.amenities) &&
         p.essential is list && p.essential.size() <= 8 && p.essential.hasOnly(['smoking','sleep','cleanliness','guests','noise','meal','gas','amenities']);
     }
@@ -65,28 +65,77 @@ service cloud.firestore {
       allow read: if own(uid) || admin();
       allow write: if admin();
     }
+    match /owner_properties/{id} {
+      allow read: if own(resource.data.ownerUid) || admin();
+      allow create, update: if active() && own(request.resource.data.ownerUid) &&
+        (resource == null || resource.data.ownerUid == request.resource.data.ownerUid) &&
+        request.resource.data.keys().hasOnly(['id','ownerUid','name','kind','address','description','contact','phone','email','updatedAt']) &&
+        request.resource.data.id == id && text(request.resource.data.name,100) && request.resource.data.name.size() > 0 &&
+        request.resource.data.kind in ['Residential building','House','Hostel','Hotel','Student residence','Shared apartment'] &&
+        text(request.resource.data.address,300) && request.resource.data.address.size() > 0 && text(request.resource.data.description,2000) &&
+        text(request.resource.data.contact,100) && text(request.resource.data.phone,40) && text(request.resource.data.email,320) && request.resource.data.updatedAt == request.time;
+    }
+    function unitLink(d) {
+      let propertyId = d.get('propertyId', '');
+      let state = d.get('occupancyStatus', '');
+      return propertyId is string && propertyId.size() <= 128 && text(d.get('unitName', ''),100) &&
+        (propertyId == '' || get(/databases/$(database)/documents/owner_properties/$(propertyId)).data.ownerUid == request.auth.uid) &&
+        (state == '' || (state == 'available' && d.seats > 0) || (state in ['rented','unavailable'] && d.seats == 0));
+    }
+    function rentalDetails(d) {
+      let kind = d.get('rentalKind', 'room');
+      let a = d.get('apartment', null);
+      return d.get('smokingRequirement', 'any') in ['any','non-smoker','outside-only','smoker'] && ((kind == 'room' && a == null && d.rentBasis in ['seat','room'] && d.type in ['Room for rent','Roommate needed']) ||
+        (kind == 'apartment' && d.authorRole == 'Owner' && d.type == 'Apartment for rent' && d.rentBasis == 'apartment' && d.capacity == 1 && d.seats in [0,1] &&
+        a is map && a.keys().hasOnly(['rooms','bedrooms','bathrooms','balconies','kitchens','floor','areaSqft','livingRoom','diningRoom']) &&
+        (a.rooms == null || (a.rooms is int && a.rooms >= 1 && a.rooms <= 50)) && (a.bedrooms == null || (a.bedrooms is int && a.bedrooms >= 0 && a.bedrooms <= 50 && (a.rooms == null || a.bedrooms <= a.rooms))) &&
+        (a.bathrooms == null || (a.bathrooms is int && a.bathrooms >= 1 && a.bathrooms <= 50)) && (a.balconies == null || (a.balconies is int && a.balconies >= 0 && a.balconies <= 50)) &&
+        (a.kitchens == null || (a.kitchens is int && a.kitchens >= 1 && a.kitchens <= 10)) && (a.floor == null || (a.floor is int && a.floor >= 0 && a.floor <= 200)) &&
+        (a.areaSqft == null || (a.areaSqft is int && a.areaSqft >= 100 && a.areaSqft <= 100000)) && (a.livingRoom == null || a.livingRoom is bool) && (a.diningRoom == null || a.diningRoom is bool)));
+    }
+    function householdConditions(d) {
+      return d.get('rentalKind','room') == 'apartment'
+        ? d.habits == {'smoking':'','sleep':'','cleanliness':0,'guests':0,'noise':0} &&
+          d.preferences == {'smoking':'','sleep':'','cleanliness':0,'guests':0,'noise':0,'meal':'','gas':'','amenities':[],'essential':[]}
+        : habits(d.habits) && prefs(d.preferences);
+    }
     function listing(d, id) {
-      return d.keys().hasOnly(['id','matchingVersion','title','area','rent','utilities','deposit','rentBasis','capacity','seats','availableFrom','availableUntil','tenantType','gender','type','authorUid','authorName','authorRole','description','amenities','meal','gas','habits','preferences','status','rejectionReason','updatedAt']) &&
-        d.id == id && d.matchingVersion == 1 && text(d.title,120) && d.title.size() > 0 && text(d.area,120) && d.area.size() > 0 &&
-        number(d.rent,1,1000000) && number(d.utilities,0,1000000) && number(d.deposit,0,1000000) && d.rentBasis in ['seat','room'] &&
-        d.capacity is int && number(d.capacity,1,50) && d.seats is int && number(d.seats,0,d.capacity) &&
-        date(d.availableFrom) && d.availableFrom != '' && date(d.availableUntil) && (d.availableUntil == '' || d.availableUntil >= d.availableFrom) &&
+      return d.keys().hasOnly(['id','matchingVersion','title','area','rent','utilities','deposit','rentBasis','rentalKind','apartment','smokingRequirement','propertyId','unitName','occupancyStatus','needsCompletion','importSource','allowedTenantTypes','capacity','seats','availableFrom','availableUntil','tenantType','gender','type','authorUid','authorName','authorRole','description','amenities','meal','gas','habits','preferences','status','rejectionReason','updatedAt']) &&
+        d.id == id && d.matchingVersion == 1 && d.get('needsCompletion',false) is bool && d.get('allowedTenantTypes',[]) is list && d.get('allowedTenantTypes',[]).hasOnly(['Student','Job holder','Family','Other']) && (d.title is string && d.title.size() <= 120) && d.title.size() > 0 && (d.area is string && d.area.size() <= 120) && d.area.size() > 0 &&
+        (d.rent is number && d.rent >= 1 && d.rent <= 1000000) && (d.utilities == null || (d.utilities is number && d.utilities >= 0 && d.utilities <= 1000000)) && (d.deposit is number && d.deposit >= 0 && d.deposit <= 1000000) && d.rentBasis in ['seat','room','apartment'] && rentalDetails(d) &&
+        d.capacity is int && (d.capacity is number && d.capacity >= 1 && d.capacity <= 50) && d.seats is int && (d.seats is number && d.seats >= 0 && d.seats <= d.capacity) &&
+        date(d.availableFrom) && date(d.availableUntil) && (d.availableFrom == '' || d.availableUntil == '' || d.availableUntil >= d.availableFrom) &&
         d.tenantType in ['', 'Student','Job holder','Family','Other'] && d.gender in ['', 'Male','Female','Other'] &&
-        d.type in ['Room for rent','Roommate needed','Sublet needed'] && text(d.authorUid,128) && text(d.authorName,200) && d.authorName.size() > 0 && d.authorRole in ['Owner','Student'] &&
-        text(d.description,2000) && d.description.size() > 0 && facilities(d.amenities) && d.meal in ['', 'Included','Self catering'] && d.gas in ['', 'Cylinder','Line','None'] && habits(d.habits) && prefs(d.preferences) && d.updatedAt == request.time;
+        d.type in ['Room for rent','Apartment for rent','Roommate needed'] && (d.authorUid is string && d.authorUid.size() <= 128) && (d.authorName is string && d.authorName.size() <= 200) && d.authorName.size() > 0 && d.authorRole in ['Owner','Student'] &&
+        (d.description is string && d.description.size() <= 2000) && d.description.size() > 0 && facilities(d.amenities) && d.meal in ['', 'Included','Self catering'] && d.gas in ['', 'Cylinder','Line','None'] && householdConditions(d) && d.updatedAt == request.time;
     }
     match /listings/{id} {
       allow read: if resource.data.status == 'approved' || own(resource.data.authorUid) || admin();
-      allow create: if active() && own(request.resource.data.authorUid) && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '';
-      allow update: if (active() && own(resource.data.authorUid) && request.resource.data.authorUid == resource.data.authorUid && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '') ||
-        (admin() && resource.data.status == 'pending' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','rejectionReason','updatedAt']) && request.resource.data.status in ['approved','rejected'] && text(request.resource.data.rejectionReason,1000) && (request.resource.data.status != 'rejected' || request.resource.data.rejectionReason.size() > 0) && request.resource.data.updatedAt == request.time);
+      allow create: if active() && !('importSource' in request.resource.data) && own(request.resource.data.authorUid) && (request.resource.data.authorRole != 'Owner' || (request.resource.data.get('propertyId','') != '' && request.resource.data.get('unitName','') != '')) && unitLink(request.resource.data) && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '';
+      allow update: if (active() && own(resource.data.authorUid) &&
+        request.resource.data.authorUid == resource.data.authorUid &&
+        request.resource.data.get('importSource',null) == resource.data.get('importSource',null) &&
+        unitLink(request.resource.data) && listing(request.resource.data,id) &&
+        request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '') ||
+        (admin() && resource.data.status == 'pending' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','rejectionReason','updatedAt','needsCompletion','importSource']) &&
+        request.resource.data.status in ['approved','rejected'] &&
+        (request.resource.data.status != 'approved' || (request.resource.data.get('needsCompletion',false) == false && !('importSource' in request.resource.data) && listing(request.resource.data,id))) &&
+        text(request.resource.data.rejectionReason,1000) &&
+        (request.resource.data.status != 'rejected' || request.resource.data.rejectionReason.size() > 0) && request.resource.data.updatedAt == request.time);
       allow delete: if admin();
+    }
+    match /listing_import_sources/{id} {
+      allow read: if own(resource.data.ownerUid) || admin();
+      allow create: if admin() && request.resource.data.keys().hasOnly(['ownerUid','source','archivedAt']) &&
+        request.resource.data.ownerUid == get(/databases/$(database)/documents/listings/$(id)).data.authorUid && request.resource.data.source is map && request.resource.data.archivedAt == request.time;
+      allow update, delete: if false;
     }
     match /listing_reviews/{id} {
       allow read: if admin();
       allow create: if admin() && request.resource.data.keys().hasOnly(['listingId','status','reason','reviewerUid','reviewedAt']) &&
         request.resource.data.reviewerUid == request.auth.uid && request.resource.data.reviewedAt == request.time &&
-        request.resource.data.status in ['approved','rejected'] && text(request.resource.data.reason,1000) &&
+        request.resource.data.status in ['approved','rejected'] && (request.resource.data.status != 'approved' || request.resource.data.get('needsCompletion',false) == false) && text(request.resource.data.reason,1000) &&
         getAfter(/databases/$(database)/documents/listings/$(request.resource.data.listingId)).data.status == request.resource.data.status;
       allow update, delete: if false;
     }

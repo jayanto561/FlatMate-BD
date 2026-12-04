@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import livingRoomPhoto from './assets/hero/shared-living-room.jpg'
+import bedroomPhoto from './assets/hero/cozy-bedroom.jpg'
 import {
   MatchingProfile,
+  apartmentSummary,
+  smokingRequirementLabel,
   ListingPublisher,
   watchMatchProfile,
   watchMatchListings,
@@ -31,7 +35,7 @@ function RoomImage({ listing }: { listing: Listing }) {
         loading="lazy"
       />
       <span
-        className={`post-tag ${listing.type === 'Roommate needed' ? 'purple' : listing.type === 'Sublet needed' ? 'amber' : ''}`}
+        className={`post-tag ${listing.type === 'Roommate needed' ? 'purple' : ''}`}
       >
         {listing.type}
       </span>
@@ -54,17 +58,51 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
             <span key={a}>{a}</span>
           ))}
           <span>
-            {listing.seats} {listing.seats === 1 ? 'seat' : 'seats'}
+            {listing.rentalKind === 'apartment' && listing.apartment
+              ? [
+                  listing.apartment.bedrooms == null
+                    ? ''
+                    : `${listing.apartment.bedrooms} bedrooms`,
+                  listing.apartment.bathrooms == null
+                    ? ''
+                    : `${listing.apartment.bathrooms} bathrooms`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'Apartment layout not provided'
+              : `${listing.seats} ${listing.seats === 1 ? 'seat' : 'seats'}`}
           </span>
         </div>
+        {listing.rentalKind === 'apartment' && listing.apartment && (
+          <p className="apartment-summary">
+            {[
+              listing.apartment.rooms == null
+                ? ''
+                : `${listing.apartment.rooms} rooms`,
+              listing.apartment.balconies == null
+                ? ''
+                : `${listing.apartment.balconies} balconies`,
+              listing.apartment.areaSqft == null
+                ? ''
+                : `${listing.apartment.areaSqft} sq ft`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
         <div className="price">
           <strong>৳{money(listing.rent)}</strong>
           <span> / {listing.rentBasis || 'seat'} / month</span>
         </div>
         <p>
-          Utilities: ৳{money(listing.utilities ?? 0)} / month · Deposit: ৳
-          {money(listing.deposit ?? 0)}
+          Utilities:{' '}
+          {listing.utilities == null
+            ? 'Not provided'
+            : `৳${money(listing.utilities)} / month`}{' '}
+          · Deposit: ৳{money(listing.deposit ?? 0)}
         </p>
+        {listing.role === 'Owner' && (
+          <p>Smoking: {smokingRequirementLabel(listing.smokingRequirement)}</p>
+        )}
         {match && (
           <div className="match-summary">
             <strong>
@@ -103,7 +141,9 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
             </small>
           </div>
           <Link to={`/rooms/${listing.id}`} className="details-link">
-            View room
+            {listing.rentalKind === 'apartment'
+              ? 'View apartment'
+              : 'View room'}
           </Link>
         </div>
       </div>
@@ -158,22 +198,22 @@ function Feed({
           <div className="hero-chips">
             <span>Rooms for rent</span>
             <span>Roommates</span>
-            <span>Sublets</span>
+            <span>Apartments</span>
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <div className="window">
-            <i />
-            <i />
-            <i />
-            <i />
+          <div className="hero-photo hero-photo-main">
+            <img
+              src={livingRoomPhoto}
+              alt=""
+              width="1200"
+              height="675"
+              fetchPriority="high"
+            />
           </div>
-          <div className="art-plant">✦</div>
-          <div className="sofa">
-            <i />
-            <i />
+          <div className="hero-photo hero-photo-secondary">
+            <img src={bedroomPhoto} alt="" width="800" height="800" />
           </div>
-          <div className="rug" />
           <div className="art-note">
             A little space.
             <br />
@@ -317,7 +357,7 @@ function Feed({
             <Link className="button" to="/post">
               Post your room
             </Link>
-            <small>For roommate and sublet posts</small>
+            <small>For roommate posts</small>
           </div>
           <div className="owner-callout">
             <h3>Own a hostel or rental?</h3>
@@ -357,9 +397,22 @@ function Detail({ listings }: { listings: Listing[] }) {
       <p className="location">{listing.area}</p>
       <h1>{listing.title}</h1>
       <div className="price">
-        <strong>৳{money(listing.rent)}</strong> / month
+        <strong>৳{money(listing.rent)}</strong> / {listing.rentBasis || 'seat'}{' '}
+        / month
       </div>
       <p>{listing.description}</p>
+      {listing.role === 'Owner' && (
+        <p>
+          <strong>Tenant smoking requirement:</strong>{' '}
+          {smokingRequirementLabel(listing.smokingRequirement)}
+        </p>
+      )}
+      {listing.rentalKind === 'apartment' && listing.apartment && (
+        <section aria-label="Apartment layout">
+          <h2>Apartment details</h2>
+          <p>{apartmentSummary(listing.apartment)}</p>
+        </section>
+      )}
       <div className="amenities">
         {listing.amenities.map((a) => (
           <span key={a}>{a}</span>
@@ -367,8 +420,12 @@ function Detail({ listings }: { listings: Listing[] }) {
       </div>
       <h2>Posted by {listing.author}</h2>
       <p>
-        {listing.role} · {listing.seats} available{' '}
-        {listing.seats === 1 ? 'seat' : 'seats'}
+        {listing.role} ·{' '}
+        {listing.rentalKind === 'apartment'
+          ? listing.seats
+            ? 'Entire apartment available'
+            : 'Apartment unavailable'
+          : `${listing.seats} available ${listing.seats === 1 ? 'seat' : 'seats'}`}
       </p>
       <p className="demo-note">
         Photos are illustrative. Confirm availability and costs with the poster.
@@ -386,11 +443,14 @@ function toDisplay(l: MatchListing): Listing {
     utilities: l.utilities,
     deposit: l.deposit,
     rentBasis: l.rentBasis,
+    rentalKind: l.rentalKind,
+    smokingRequirement: l.smokingRequirement,
+    apartment: l.apartment,
     type: l.type as Listing['type'],
     author: l.authorName,
     role: l.authorRole,
     seats: l.seats,
-    description: `${l.description} Monthly utilities: ৳${l.utilities}. Deposit: ৳${l.deposit}. Rent basis: per ${l.rentBasis}. Available from ${l.availableFrom || 'date unconfirmed'}${l.availableUntil ? ` until ${l.availableUntil}` : ''}.`,
+    description: `${l.description} Monthly utilities: ${l.utilities == null ? 'Not provided' : `৳${l.utilities}`}. Deposit: ৳${l.deposit}. Rent basis: per ${l.rentBasis}. Available from ${l.availableFrom || 'date unconfirmed'}${l.availableUntil ? ` until ${l.availableUntil}` : ''}.`,
     amenities: l.amenities,
     status: l.status,
     image: 'photo-1615874959474-d609969a20ed',

@@ -153,7 +153,17 @@
     padding: 42px 48px;
     justify-content: space-between;
   }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('./assets/hero/shared-living-room.jpg') center 58% / cover;
+    opacity: 0.13;
+    mask-image: linear-gradient(to right, transparent, #000 85%);
+    pointer-events: none;
+  }
   .hero-copy {
+    position: relative;
     z-index: 1;
   }
   .eyebrow {
@@ -183,65 +193,44 @@
   }
   .hero-art {
     position: relative;
+    z-index: 1;
     width: 39%;
     min-width: 260px;
     margin-right: 30px;
+    pointer-events: none;
   }
-  .window {
+  .hero-photo {
     position: absolute;
-    top: -12px;
-    left: 48%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    width: 130px;
-    height: 150px;
-    border: 8px solid #fafffa;
-    border-radius: 60px 60px 0 0;
-    background: #bfd8cb;
     overflow: hidden;
-    transform: rotate(-3deg);
+    background: #dce9df;
+    border: 7px solid #fafffacc;
+    box-shadow: 0 16px 40px #365d4514;
   }
-  .window i {
-    background: linear-gradient(135deg, #d4e7db, #b8d2c6);
+  .hero-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.65);
   }
-  .sofa {
-    position: absolute;
-    bottom: 36px;
-    left: 0;
-    display: flex;
-    gap: 4px;
-    width: 260px;
-    height: 110px;
-    border: 17px solid #a9bba4;
-    border-top-width: 12px;
-    border-radius: 24px 24px 14px 14px;
-    background: #cad6bb;
-    box-shadow: 0 14px 0 -5px #73886b;
-    transform: rotate(-4deg);
-    z-index: 1;
+  .hero-photo-main {
+    inset: -12px 0 8px 12%;
+    border-radius: 100px 100px 24px 24px;
+    transform: rotate(4deg);
   }
-  .sofa i {
-    flex: 1;
-    background: #c7d2b4;
-    border-radius: 10px;
+  .hero-photo-main img {
+    opacity: 0.55;
+    object-position: 68% center;
   }
-  .rug {
-    position: absolute;
-    bottom: 0;
-    left: -20px;
-    width: 330px;
-    height: 75px;
-    background: #d7e2ce;
-    border-radius: 50%;
-    transform: rotate(-4deg);
+  .hero-photo-secondary {
+    left: -4%;
+    bottom: -6px;
+    width: 46%;
+    height: 63%;
+    border-radius: 20px;
+    transform: rotate(-8deg);
   }
-  .art-plant {
-    position: absolute;
-    right: 0;
-    bottom: 55px;
-    color: #4b8064;
-    font-size: 125px;
+  .hero-photo-secondary img {
+    opacity: 0.48;
   }
   .art-note {
     position: absolute;
@@ -402,10 +391,6 @@
   .post-tag.purple {
     background: #f0ebfb;
     color: #6a488f;
-  }
-  .post-tag.amber {
-    background: #fff3d8;
-    color: #876018;
   }
   .card-content {
     padding: 19px;
@@ -820,6 +805,10 @@
     }
     .hero-art {
       display: none;
+    }
+    .hero::before {
+      opacity: 0.09;
+      mask-image: linear-gradient(to right, transparent, #000);
     }
     .hero h1 {
       font-size: 2.8rem;
@@ -1241,114 +1230,6 @@
     border-top-color: #17755d;
     border-radius: 50%;
     animation: spin 0.7s linear infinite;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /*  User avatar button in header                                       */
-  /* ------------------------------------------------------------------ */
-  .user-menu-wrapper {
-    position: relative;
-  }
-  .user-avatar-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: #17755d;
-    border: 2px solid #c8ddd8;
-    padding: 0;
-    cursor: pointer;
-    transition: border-color 0.15s;
-  }
-  .user-avatar-btn:hover {
-    border-color: #17755d;
-  }
-  .user-avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .user-avatar-initials {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: 0.03em;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /*  User dropdown menu                                                 */
-  /* ------------------------------------------------------------------ */
-  .user-dropdown {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    min-width: 220px;
-    background: #fff;
-    border: 1px solid #dde8e3;
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    overflow: hidden;
-    z-index: 200;
-    animation: dropdown-in 0.15s ease;
-  }
-  @keyframes dropdown-in {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  .user-dropdown-header {
-    padding: 14px 16px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .user-dropdown-header strong {
-    font-size: 0.95rem;
-    color: #1c302e;
-  }
-  .user-dropdown-header small {
-    font-size: 0.8rem;
-    color: #6b7f74;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .user-dropdown-divider {
-    border: none;
-    border-top: 1px solid #eef2f0;
-    margin: 0;
-  }
-  .user-dropdown-item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 11px 16px;
-    font-size: 0.9rem;
-    color: #2d4a3e;
-    background: none;
-    border: none;
-    cursor: pointer;
-    transition: background 0.1s;
-    text-decoration: none;
-  }
-  .user-dropdown-item:hover {
-    background: #f4f8f6;
-    color: #17755d;
-  }
-  .user-dropdown-signout {
-    color: #c0392b;
-  }
-  .user-dropdown-signout:hover {
-    background: #fff5f5;
-    color: #c0392b;
   }
 
   /* ------------------------------------------------------------------ */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   onAuth,
   MatchingReview,
+  PanelAccount,
   signOutUser,
   upsertUser,
   type User,
@@ -58,16 +59,6 @@ const initial: Submission[] = [
     location: 'Bashundhara R/A, Dhaka',
     details:
       'One seat in an existing shared flat. Rent: ৳6,200 monthly. Student looking for a considerate roommate.',
-    status: 'Pending',
-  },
-  {
-    id: 5,
-    title: 'Private room available for sublet',
-    category: 'Sublet post',
-    submittedBy: 'Sadia Islam',
-    location: 'Dhanmondi, Dhaka',
-    details:
-      'Private room in an occupied flat. Rent: ৳9,000 per month. Availability and shared utilities require confirmation.',
     status: 'Pending',
   },
   {
@@ -172,7 +163,6 @@ export default function App() {
     'Room',
     'Service',
     'Roommate post',
-    'Sublet post',
   ]
   const rows = records.filter(
     (r) =>
@@ -273,22 +263,11 @@ export default function App() {
             Review activity
           </button>
         </nav>
-        <div className="sidebar-bottom">
-          <strong>{adminUser.email}</strong>
-          <p>Super admin · Authenticated</p>
-          <button
-            type="button"
-            className="admin-signout-btn"
-            onClick={() => signOutUser()}
-          >
-            Sign out
-          </button>
-        </div>
       </aside>
       <div className="workspace">
-        <header>
+        <header className="panel-topbar">
           <span>Platform moderation</span>
-          <span className="demo-badge">Admin panel · Live</span>
+          <PanelAccount user={adminUser} role="Super admin" />
         </header>
         <main>
           <p className="eyebrow">KEEP YOUR COMMUNITY IN GOOD HANDS</p>

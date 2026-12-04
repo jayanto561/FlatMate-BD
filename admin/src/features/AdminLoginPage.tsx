@@ -3,7 +3,7 @@
  */
 
 import { useState, type FormEvent } from 'react'
-import { signInWithEmail } from '@shared'
+import { signInWithEmail, signInWithGoogle } from '@shared'
 
 interface AdminLoginPageProps {
   externalError?: string | null
@@ -50,6 +50,19 @@ export function AdminLoginPage({ externalError }: AdminLoginPageProps) {
     }
   }
 
+  async function handleGoogleLogin() {
+    setError(null)
+    setBusy(true)
+    try {
+      await signInWithGoogle()
+    } catch (err) {
+      if ((err as { code?: string }).code !== 'auth/popup-closed-by-user')
+        setError(mapAuthError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="admin-login-shell">
       <div className="admin-login-card">
@@ -59,8 +72,8 @@ export function AdminLoginPage({ externalError }: AdminLoginPageProps) {
         <p className="eyebrow">SUPER ADMIN WORKSPACE</p>
         <h1>Admin sign in</h1>
         <p className="admin-login-sub">
-          Sign in with your administrator email and password to manage
-          submissions and users.
+          Sign in with your administrator Google account or email and password
+          to manage submissions and users.
         </p>
 
         {displayError && (
@@ -69,6 +82,15 @@ export function AdminLoginPage({ externalError }: AdminLoginPageProps) {
           </p>
         )}
 
+        <button
+          className="primary admin-google-login"
+          type="button"
+          disabled={busy}
+          onClick={handleGoogleLogin}
+        >
+          {busy ? 'Signing in…' : 'Sign in with Google'}
+        </button>
+        <p className="admin-login-divider">or use email and password</p>
         <form className="admin-login-form" onSubmit={handleSubmit}>
           <label>
             Admin email

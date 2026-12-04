@@ -1,11 +1,17 @@
-export type PostType = 'Room for rent' | 'Roommate needed' | 'Sublet needed'
+import type { ApartmentDetails, SmokingRequirement } from '@shared'
+import { listingTypes } from '@shared'
+import type { ListingType } from '@shared'
+export type PostType = ListingType
 export interface Listing {
   id: string
   title: string
   area: string
   rent: number
-  utilities?: number
+  utilities?: number | null
   deposit?: number
+  rentalKind?: 'room' | 'apartment'
+  apartment?: ApartmentDetails | null
+  smokingRequirement?: SmokingRequirement
   rentBasis?: string
   type: PostType
   author: string
@@ -16,11 +22,7 @@ export interface Listing {
   status: 'approved' | 'pending' | 'rejected'
   image: string
 }
-export const postTypes: PostType[] = [
-  'Room for rent',
-  'Roommate needed',
-  'Sublet needed',
-]
+export const postTypes: PostType[] = [...listingTypes]
 export const initialListings: Listing[] = [
   {
     id: '1',
@@ -53,21 +55,6 @@ export const initialListings: Listing[] = [
     image: 'photo-1616486338812-3dadae4b4ace',
   },
   {
-    id: '3',
-    title: 'A cozy sublet for your next chapter',
-    area: 'Uttara, Dhaka',
-    rent: 7000,
-    type: 'Sublet needed',
-    author: 'Nusrat Jahan',
-    role: 'Student',
-    seats: 1,
-    description:
-      'A private room in our shared flat is available for a sublet. The room gets afternoon light and has access to a shared kitchen. Confirm dates and utility costs when enquiring.',
-    amenities: ['Private room', 'Balcony', 'Lift'],
-    status: 'approved',
-    image: 'photo-1615874959474-d609969a20ed',
-  },
-  {
     id: '4',
     title: 'Settle into a comfortable student home',
     area: 'Mirpur, Dhaka',
@@ -96,21 +83,6 @@ export const initialListings: Listing[] = [
     amenities: ['Balcony', 'Shared kitchen', 'Wi-Fi'],
     status: 'approved',
     image: 'photo-1505693416388-ac5ce068fe85',
-  },
-  {
-    id: '6',
-    title: 'A private room in a welcoming flat',
-    area: 'Badda, Dhaka',
-    rent: 7500,
-    type: 'Sublet needed',
-    author: 'Tanvir Ahmed',
-    role: 'Student',
-    seats: 1,
-    description:
-      'A private room for sublet in an occupied flat. Shared kitchen and living space. Please discuss availability and household preferences before visiting.',
-    amenities: ['Private room', 'Lift', 'Shared kitchen'],
-    status: 'approved',
-    image: 'photo-1566665797739-1674de7a421a',
   },
   {
     id: '7',
@@ -177,21 +149,6 @@ initialListings.push(
       image: 'photo-1615874959474-d609969a20ed',
     },
     {
-      id: '11',
-      title: 'Furnished sublet with a shared balcony',
-      area: 'Chattogram',
-      rent: 6800,
-      type: 'Sublet needed',
-      author: 'Maliha Rahman',
-      role: 'Student',
-      seats: 2,
-      description:
-        'A sample accommodation post with a shared kitchen and space for studying. The displayed rent is per available room or seat; confirm the arrangement, utility costs, and move-in date with the poster before visiting.',
-      amenities: ['Wi-Fi', 'Shared kitchen', 'Furnished'],
-      status: 'approved',
-      image: 'photo-1590490360182-c33d57733427',
-    },
-    {
       id: '12',
       title: 'Budget-friendly hostel seat',
       area: 'Savar, Dhaka',
@@ -235,21 +192,6 @@ initialListings.push(
       amenities: ['Wi-Fi', 'Shared kitchen', 'Balcony'],
       status: 'approved',
       image: 'photo-1611892440504-42a792e24d32',
-    },
-    {
-      id: '15',
-      title: 'Short-term sublet in a shared flat',
-      area: 'Dhanmondi, Dhaka',
-      rent: 9000,
-      type: 'Sublet needed',
-      author: 'Sadia Islam',
-      role: 'Student',
-      seats: 1,
-      description:
-        'A sample accommodation post with a shared kitchen and space for studying. The displayed rent is per available room or seat; confirm the arrangement, utility costs, and move-in date with the poster before visiting.',
-      amenities: ['Wi-Fi', 'Shared kitchen', 'Furnished'],
-      status: 'approved',
-      image: 'photo-1616486338812-3dadae4b4ace',
     },
     {
       id: '16',
@@ -323,7 +265,9 @@ export function filterListings(
   return listings.filter(
     (p) =>
       p.status === 'approved' &&
+      listingTypes.includes(p.type) &&
       (!type || p.type === type) &&
+      (p.utilities !== null || !Number.isFinite(maxRent)) &&
       p.rent + (p.utilities ?? 0) <= maxRent &&
       `${p.title} ${p.area} ${p.author}`
         .toLowerCase()

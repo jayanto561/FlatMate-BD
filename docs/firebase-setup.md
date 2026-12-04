@@ -47,7 +47,7 @@ The utility preserves other custom claims. To remove the claim, replace `grant` 
 ## Check the workflow
 
 1. Sign in to the client app and open Preferences. Save an area, total monthly budget and living preferences.
-2. Sign in to the owner app, open Live listings, and submit a room with availability dates, rent and utilities. The existing Property details, Rooms, Services and Requests tabs remain local demonstrations.
+2. Sign in to the owner app, open Property details, and add each house or building. Open a property to view its inventory or use Live listings to submit a room/apartment. Choose its property and a unique unit name/number, then enter dates, rent and utilities. Services and Requests remain demonstrations; the separate Rooms menu has been removed.
 3. In the admin app, approve it under Live listings. The older submission categories remain demonstrations; the Users section is live.
 4. The room appears automatically in the client feed. My matches excludes rooms outside hard constraints and ranks the remaining rooms.
 5. Edit the listing from its author's live listing form. It returns to pending and disappears from public results until approved again.
@@ -63,3 +63,21 @@ npm --prefix tools run test:rules
 ```
 
 The last command starts an isolated Firestore emulator using `demo-flatmate-bd` and requires Java and the Firebase tooling dependencies. It does not access production. See Firebase's [rules testing documentation](https://firebase.google.com/docs/firestore/security/test-rules-emulator).
+
+## Room and apartment form update
+
+The current `firestore.rules` includes support for `rentalKind` (`room` or `apartment`) and the `apartment` layout map. Republish the entire rules file after pulling this update, before creating or editing listings. The prior published rules reject these added fields. No new collections, indexes or admin claims are needed. Existing room documents without the new fields remain supported.
+
+## Multiple properties update
+
+Republish the current `firestore.rules` to enable private `owner_properties` records, property ownership checks on listings, unit names and rental status. Properties are readable only by their owner and administrators. New owner posts require a property and unit name; existing unassigned posts can be linked by editing them under Live listings. Properties are created directly in the owner account; listing publication still requires admin review. No composite indexes or new credentials are required.
+
+Each property displays room and apartment totals separately. Rented units require `occupancyStatus: rented`. Zero vacancies alone means unavailable unless explicitly marked rented; a room with some seats free is counted as one room with vacancies. Counts include all review statuses and describe advertised units, not unlisted parts of a building. Changes in rental status are saved by editing the corresponding listing and submitting it for review.
+
+## Imported posts awaiting details
+
+Publish the current rules to enable imported metadata and the `needsCompletion` approval guard. Imported posts may already be saved by the trusted import tool while older published rules still block the newer property screens. Do not approve incomplete imported records: owners must supply missing dates, layout details and utility amounts through the editor first. Original CSV columns remain attached to the post and cannot be changed by owner edits.
+
+## Current publication policy
+
+The latest rules support explicit null apartment details and utility amounts, and blank availability dates. These optional omissions are displayed on published posts. Approval still requires an authenticated administrator and valid provided values. Original import metadata must be removed from the public listing when approved; the application saves it in private listing_import_sources records readable only by the owner and administrators. The earlier section requiring every optional imported field to be completed before approval is superseded. Replace the full rules document with the current repository file; do not append it to existing rules.
