@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
-      '@shared': path.resolve(__dirname, '../shared/src'),
+      '@shared': path.resolve(import.meta.dirname, '../shared/src'),
     },
   },
   server: { port: 5173, strictPort: true },

@@ -6,3 +6,8 @@
 **/*debug.log
 .DS_Store
 .demo-data/
+
+# Local deployment identity and private administrator credentials
+**/.vercel/
+**/*firebase-adminsdk*.json
+**/service-account*.json

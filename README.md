@@ -47,6 +47,6 @@ npm run data:generate
 
 For Firestore permission tests, install the optional tooling with `npm --prefix tools ci` and run `npm --prefix tools run test:rules` (Java required). Tooling also includes the trusted admin-claim utility; it is not bundled into the frontends.
 
-Each app's `dist/` is independently deployable; the client needs SPA fallback to `index.html`. This implementation does not deploy the apps or publish Firebase rules.
+Vercel deployment is configured for three projects with Root Directories `client`, `owner`, and `admin`. Each includes SPA routing, shared dependency installation and production build validation. Run `npm run deploy:check` before release. Follow the complete [Vercel deployment guide](docs/deployment.md) for environment variables, Firebase authorized domains, rule publication and release verification. The local build does not publish apps or Firebase rules.
 
 See [requirements](docs/requirements.md) for the original scope and its evolution.
