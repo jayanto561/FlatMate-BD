@@ -13,9 +13,9 @@ export function GoogleLoginPage() {
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  // Already signed in → redirect to dashboard
+  // Already signed in → redirect to home feed
   if (!loading && user) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to="/" replace />
   }
 
   async function handleGoogleLogin() {
@@ -23,7 +23,7 @@ export function GoogleLoginPage() {
     setBusy(true)
     try {
       await login()
-      navigate('/dashboard', { replace: true })
+      navigate('/', { replace: true })
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Sign-in failed. Please try again.'

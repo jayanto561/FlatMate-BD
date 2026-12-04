@@ -565,7 +565,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<GoogleLoginPage />} />
           <Route path="/" element={feed()} />
-          <Route path="/dashboard" element={feed(true)} />
+          <Route path="/dashboard" element={feed()} />
           <Route path="/matches" element={feed(true)} />
           <Route
             path="/profile"
