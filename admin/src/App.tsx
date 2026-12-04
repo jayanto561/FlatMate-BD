@@ -158,6 +158,7 @@ export default function App() {
   }, [])
   const categories = [
     'Live listings',
+    'Listing history',
     'All submissions',
     'Property',
     'Room',
@@ -274,22 +275,33 @@ export default function App() {
           <h1>
             {view === 'Activity'
               ? 'Review activity'
-              : view === 'Users'
-                ? 'Users'
-                : 'Review & approve'}
+              : view === 'Listing history'
+                ? 'Listing history'
+                : view === 'Users'
+                  ? 'Users'
+                  : 'Review & approve'}
           </h1>
           <p className="subtitle">
-            {view === 'Users'
-              ? 'All registered users who signed in through Google. Manage roles, status, and accounts.'
-              : 'Manage properties, rooms, services, and community posts before publication.'}
+            {view === 'Live listings'
+              ? 'Review pending rental and roommate posts.'
+              : view === 'Listing history'
+                ? 'Browse completed listing reviews.'
+                : view === 'Users'
+                  ? 'All registered users who signed in through Google. Manage roles, status, and accounts.'
+                  : 'Manage properties, rooms, services, and community posts before publication.'}
           </p>
-          <p className="demo-note">
-            Submissions queue uses sample data. The Users section reads live
-            data from Firestore. Live listings is the connected room review
-            queue.
-          </p>
-          {view === 'Live listings' ? (
-            <MatchingReview key={adminUser.uid} uid={adminUser.uid} />
+          {!['Live listings', 'Listing history', 'Users'].includes(view) && (
+            <p className="demo-note">
+              This section uses sample data. Real posts are reviewed under Live
+              listings.
+            </p>
+          )}
+          {view === 'Live listings' || view === 'Listing history' ? (
+            <MatchingReview
+              key={`${adminUser.uid}-${view}`}
+              uid={adminUser.uid}
+              history={view === 'Listing history'}
+            />
           ) : view === 'Users' ? (
             <UsersView />
           ) : (
@@ -496,9 +508,7 @@ export default function App() {
             </>
           )}
         </main>
-        <footer>
-          FlatMate BD · Super admin workspace · Frontend demonstration
-        </footer>
+        <footer>FlatMate BD · Super admin workspace</footer>
       </div>
     </div>
   )

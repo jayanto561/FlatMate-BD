@@ -942,11 +942,20 @@ export function ListingPublisher({
     </section>
   )
 }
-export function MatchingReview({ uid }: { uid: string }) {
+export function MatchingReview({
+  uid,
+  history = false,
+}: {
+  uid: string
+  history?: boolean
+}) {
   const [listings, setListings] = useState<MatchListing[]>([]),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
-  const [reviewStatus, setReviewStatus] = useState('pending')
+  const [historyStatus, setHistoryStatus] = useState<'approved' | 'rejected'>(
+    'approved',
+  )
+  const reviewStatus = history ? historyStatus : 'pending'
   const visibleListings = listings.filter(
     (listing) => listing.status === reviewStatus,
   )
@@ -971,25 +980,28 @@ export function MatchingReview({ uid }: { uid: string }) {
   }
   return (
     <section className="matching-panel">
-      <h2>Live listing review</h2>
+      <h2>{history ? 'Listing history' : 'Pending listing review'}</h2>
       <p>
-        Owner rentals and client roommate posts appear here for review. Only
-        approved posts appear in the client feed.
+        {history
+          ? 'Previously approved and rejected posts. Approved posts remain visible in the client portal.'
+          : 'Review new owner rentals and client roommate posts. Completed reviews move to Listing history.'}
       </p>
       <p role="status">{message}</p>
-      <div className="matching-checks" aria-label="Review status">
-        {(['pending', 'approved', 'rejected'] as const).map((status) => (
-          <button
-            key={status}
-            type="button"
-            aria-pressed={reviewStatus === status}
-            onClick={() => setReviewStatus(status)}
-          >
-            {status[0].toUpperCase() + status.slice(1)} (
-            {listings.filter((listing) => listing.status === status).length})
-          </button>
-        ))}
-      </div>
+      {history && (
+        <div className="matching-checks" aria-label="Review status">
+          {(['approved', 'rejected'] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={reviewStatus === status}
+              onClick={() => setHistoryStatus(status)}
+            >
+              {status[0].toUpperCase() + status.slice(1)} (
+              {listings.filter((listing) => listing.status === status).length})
+            </button>
+          ))}
+        </div>
+      )}
       {!visibleListings.length && <p>No {reviewStatus} listings.</p>}
       {visibleListings.map((l) => (
         <article className="matching-review" key={l.id}>
