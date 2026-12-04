@@ -575,7 +575,7 @@ export default function App() {
                   <MatchingProfile key={user.uid} uid={user.uid} />
                   <section className="matching-panel">
                     <Link className="button primary" to="/matches">
-                      View my matches
+                      Find Flatmates
                     </Link>
                     <p>Save your preferences first to update these results.</p>
                   </section>

@@ -352,7 +352,7 @@ export function MatchingProfile({ uid }: { uid: string }) {
             try {
               await deleteMatchProfile(uid)
               setProfile(emptyMatchProfile())
-              setMessage('Matching profile deleted.')
+              setMessage('Preferences cleared.')
             } catch (e) {
               setMessage(String(e))
             } finally {
@@ -360,7 +360,7 @@ export function MatchingProfile({ uid }: { uid: string }) {
             }
           }}
         >
-          Delete matching profile
+          Clear Preferences
         </button>
       </form>
       <p role="status">{message}</p>
