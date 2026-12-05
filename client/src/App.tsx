@@ -536,7 +536,7 @@ export default function App() {
           <NavLink to="/" end>
             Find a room
           </NavLink>
-          <NavLink to="/matches">My matches</NavLink>
+          <NavLink to="/matches">For You</NavLink>
           <NavLink to="/profile">Preferences</NavLink>
         </nav>
         <div className="header-actions">
