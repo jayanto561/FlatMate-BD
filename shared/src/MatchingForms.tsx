@@ -474,6 +474,7 @@ export function ListingPublisher({
       : {}),
   })
   const [draft, setDraft] = useState<MatchListing>(fresh),
+    [depositText, setDepositText] = useState(() => String(draft.deposit)),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('')
   useEffect(
@@ -508,7 +509,9 @@ export function ListingPublisher({
         <input
           type={type}
           required={
-            !['availableUntil', 'availableFrom', 'utilities'].includes(key)
+            !['availableUntil', 'availableFrom', 'utilities', 'deposit'].includes(
+              key,
+            )
           }
           min={
             type === 'number'
@@ -525,8 +528,27 @@ export function ListingPublisher({
               : undefined
           }
           maxLength={key === 'description' ? 2000 : 120}
-          value={draft[key] ?? ''}
-          onChange={(e) =>
+          value={key === 'deposit' ? depositText : (draft[key] ?? '')}
+          onFocus={
+            key === 'deposit'
+              ? (e) => {
+                  if (depositText === '0') e.currentTarget.select()
+                }
+              : undefined
+          }
+          onChange={(e) => {
+            if (key === 'deposit') {
+              const raw = e.target.value
+              if (raw === '') {
+                setDepositText('')
+                setDraft({ ...draft, deposit: 0 })
+                return
+              }
+              const normalized = raw.replace(/^0+(?=\d)/, '')
+              setDepositText(normalized)
+              setDraft({ ...draft, deposit: Number(normalized) })
+              return
+            }
             setDraft({
               ...draft,
               [key]:
@@ -546,7 +568,7 @@ export function ListingPublisher({
                   }
                 : {}),
             })
-          }
+          }}
         />
       </label>
     )
@@ -601,6 +623,7 @@ export function ListingPublisher({
               )
             await saveMatchListing(draft)
             setDraft(fresh())
+            setDepositText('0')
             setMessage('Saved and submitted for admin review.')
           } catch (e) {
             setMessage(e instanceof Error ? e.message : 'Unable to publish.')
@@ -874,7 +897,10 @@ export function ListingPublisher({
           <button
             type="button"
             className="secondary"
-            onClick={() => setDraft(fresh())}
+            onClick={() => {
+              setDraft(fresh())
+              setDepositText('0')
+            }}
             disabled={busy}
           >
             Cancel edit
@@ -932,6 +958,7 @@ export function ListingPublisher({
             disabled={busy}
             onClick={() => {
               setDraft(l)
+              setDepositText(String(l.deposit))
               setMessage('Editing listing. Submit to request approval again.')
             }}
           >
