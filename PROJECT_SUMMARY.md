@@ -66,8 +66,9 @@ Each panel stores its authenticated users in its own Firestore collection ("fold
 - **Live (Firebase Auth + Firestore):**
   - `/` & `/dashboard`: Public feed of all **approved** owner rentals (`Room for rent`, `Apartment for rent`) and student `Roommate needed` posts, streamed live from Firestore.
   - `/login`: Google Sign-In (`GoogleLoginPage.tsx`); redirects to `/` upon authentication and syncs user profile to `client_users`.
-  - `/matches`: Personalized preference-ranked recommendations (`feed(true)`).
-  - `/profile`: Private matching preferences form (`MatchingProfile`), persisted in `matching_profiles/{uid}`.
+  - **Navigation bar**: `Find a room` (`/`), `For You` (`/matches`), and `Preferences` (`/profile`).
+  - `/matches` (**For You**): Personalized preference-ranked recommendations (`feed(true)`).
+  - `/profile` (**Preferences**): Private matching preferences form (`MatchingProfile`, persisted in `matching_profiles/{uid}`), with **Save preferences**, **Clear Preferences**, and **Find Flatmates** actions.
   - `/post`: Student roommate post publisher (`ListingPublisher`), saved to `listings` with `status: 'pending'`.
   - `/rooms/:id`: Listing detail view.
   - `/submitted`: Confirmation page after submitting a listing.
@@ -75,7 +76,7 @@ Each panel stores its authenticated users in its own Firestore collection ("fold
 ### Owner Portal (`owner/src/App.tsx`)
 - **Live (Firebase Auth + Firestore):**
   - **Overview** & **Property details**: Create and manage multiple properties in `owner_properties` via `PropertyWorkspace`.
-  - **Live listings**: Publish and edit room/apartment listings linked to a property (`propertyId`, `unitName`, `occupancyStatus`). Any edit resets `status` to `'pending'` for admin re-approval.
+  - **Live listings**: Publish and edit room/apartment listings linked to a property (`propertyId`, `unitName`, `occupancyStatus`) via `ListingPublisher` (`shared/src/MatchingForms.tsx`). Any edit resets `status` to `'pending'` for admin re-approval. The **One-time deposit (৳)** field defaults to `0`, replaces the leading `0` when typing, allows clearing while editing, and saves `0` if left empty on submission.
   - **Sidebar Account** (`PanelAccount` / `onAuth`): Google Sign-In syncing to `owner_users`.
 - **Local Demo Only (in-memory React state):**
   - **Services** and **Requests** tabs remain local frontend demonstrations.
