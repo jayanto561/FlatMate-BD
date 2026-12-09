@@ -1,7 +1,16 @@
 import { PropertyWorkspace } from './features/PropertyWorkspace'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { onAuth, PanelAccount, upsertUser, type User } from '@shared'
+import {
+  IdentityVerification,
+  Inbox,
+  NotificationsPanel,
+  OwnerSeatRequests,
+  onAuth,
+  PanelAccount,
+  upsertUser,
+  type User,
+} from '@shared'
 
 const initialServices = [
   {
@@ -26,39 +35,19 @@ const initialServices = [
     status: 'Pending review',
   },
 ]
-const initialRequests = [
-  {
-    id: 1,
-    name: 'Fahim Rahman',
-    room: 'Campus twin room · 202',
-    note: 'Student looking to move in next month. Would like to arrange a visit.',
-    status: 'Pending',
-  },
-  {
-    id: 2,
-    name: 'Nusrat Jahan',
-    room: 'Sunlit single room · 201',
-    note: 'Interested in a quiet private room. Can we discuss utility costs?',
-    status: 'Pending',
-  },
-  {
-    id: 3,
-    name: 'Samiul Islam',
-    room: 'Balcony room · 301',
-    note: 'Request received for a room visit.',
-    status: 'Accepted',
-  },
-]
 const tabs = [
   'Overview',
   'Property details',
   'Services',
   'Requests',
   'Live listings',
+  'Messages',
+  'Notifications',
 ]
 export default function App() {
   const [ownerUser, setOwnerUser] = useState<User | null>(null)
   const [tab, setTab] = useState('Overview')
+  const [openConversation, setOpenConversation] = useState('')
   const [authLoading, setAuthLoading] = useState(true)
 
   useEffect(() => {
@@ -83,7 +72,6 @@ export default function App() {
     return unsubscribe
   }, [])
   const [services, setServices] = useState(initialServices)
-  const [requests, setRequests] = useState(initialRequests)
   const [notice, setNotice] = useState('')
   function serviceSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -120,11 +108,6 @@ export default function App() {
               }}
             >
               {t}
-              {t === 'Requests' && (
-                <span>
-                  {requests.filter((r) => r.status === 'Pending').length}
-                </span>
-              )}
             </button>
           ))}
         </nav>
@@ -132,7 +115,12 @@ export default function App() {
       <div className="workspace">
         <header className="panel-topbar">
           <span>Property management</span>
-          <PanelAccount user={ownerUser} role="Owner" loading={authLoading} />
+          <PanelAccount
+            user={ownerUser}
+            role="Owner"
+            loading={authLoading}
+            emulatorLogin={import.meta.env.VITE_USE_EMULATORS === 'true'}
+          />
         </header>
         <main>
           <p className="eyebrow">YOUR PROPERTY, ALL IN ONE PLACE</p>
@@ -155,7 +143,8 @@ export default function App() {
           </div>
           <p className="demo-note">
             Property details and Live listings are saved to your account.
-            Services and Requests are sample demonstrations.
+            Services are a sample demonstration and are not saved. Requests are
+            real seat requests from students.
           </p>
           {notice && (
             <p className="notice" role="status">
@@ -179,6 +168,34 @@ export default function App() {
                 </p>
               </section>
             ))}
+          {tab === 'Messages' &&
+            (ownerUser ? (
+              <>
+                <Inbox
+                  uid={ownerUser.uid}
+                  activeId={openConversation}
+                  onOpen={setOpenConversation}
+                />
+                <OwnerSeatRequests uid={ownerUser.uid} />
+                <IdentityVerification uid={ownerUser.uid} />
+              </>
+            ) : (
+              <section className="card">
+                <p>Sign in to see messages from students.</p>
+              </section>
+            ))}
+          {tab === 'Notifications' &&
+            (ownerUser ? (
+              <NotificationsPanel
+                uid={ownerUser.uid}
+                labels={{
+                  title: 'Notifications',
+                  empty: 'No notifications yet.',
+                  markRead: 'Mark as read',
+                  unread: 'unread',
+                }}
+              />
+            ) : null)}
           {tab === 'Services' && (
             <div className="overview-grid">
               <section className="card">
@@ -230,61 +247,8 @@ export default function App() {
               </form>
             </div>
           )}
-          {tab === 'Requests' && (
-            <section className="card">
-              <h2>Student room requests</h2>
-              <p>
-                Accept or decline enquiries. Accepting does not reserve a seat
-                or change room availability.
-              </p>
-              {requests.map((r) => (
-                <article className="request-row" key={r.id}>
-                  <div>
-                    <h3>{r.name}</h3>
-                    <p>
-                      <strong>{r.room}</strong>
-                    </p>
-                    <p>{r.note}</p>
-                  </div>
-                  <div className="actions">
-                    <span className="status">{r.status}</span>
-                    {r.status === 'Pending' && (
-                      <>
-                        <button
-                          className="primary"
-                          onClick={() =>
-                            setRequests((prev) =>
-                              prev.map((x) =>
-                                x.id === r.id
-                                  ? { ...x, status: 'Accepted' }
-                                  : x,
-                              ),
-                            )
-                          }
-                        >
-                          Accept request
-                        </button>
-                        <button
-                          className="secondary"
-                          onClick={() =>
-                            setRequests((prev) =>
-                              prev.map((x) =>
-                                x.id === r.id
-                                  ? { ...x, status: 'Declined' }
-                                  : x,
-                              ),
-                            )
-                          }
-                        >
-                          Decline
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </section>
-          )}
+          {tab === 'Requests' &&
+            (ownerUser ? <OwnerSeatRequests uid={ownerUser.uid} /> : null)}
         </main>
         <footer>FlatMate BD · Owner workspace</footer>
       </div>

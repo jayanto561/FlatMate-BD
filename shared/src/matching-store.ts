@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore'
 import { getDb } from './db'
 import { validateListing, validateProfile, listingTypes } from './matching'
+import { encodeGeohash } from './geo/geohash'
 import type { MatchListing, MatchProfile } from './matching'
 export function watchMatchProfile(
   uid: string,
@@ -71,6 +72,9 @@ export function watchMatchListings(
     fail,
   )
 }
+/** A Firestore id generated without a network call, used to name photo folders before the first save. */
+export const newListingId = () => doc(collection(getDb(), 'listings')).id
+
 export async function saveMatchListing(listing: MatchListing) {
   validateListing(listing)
   if (
@@ -87,6 +91,11 @@ export async function saveMatchListing(listing: MatchListing) {
     ...listing,
     id: ref.id,
     matchingVersion: 1,
+    ...(listing.location
+      ? {
+          geohash: encodeGeohash(listing.location.lat, listing.location.lng, 6),
+        }
+      : {}),
     ...(listing.importSource ? { needsCompletion: false } : {}),
     status: 'pending',
     rejectionReason: '',

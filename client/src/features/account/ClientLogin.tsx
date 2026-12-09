@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 
 export interface ClientProfile {
   name: string
@@ -29,10 +30,53 @@ const emptyProfile: ClientProfile = {
   about: '',
 }
 const steps = [
-  'About you',
-  'Living habits',
-  'Roommate preferences',
-  'Review & login',
+  'onboarding.steps.about',
+  'onboarding.steps.habits',
+  'onboarding.steps.roommate',
+  'onboarding.steps.review',
+]
+/**
+ * Answers are kept as the English option text. Only the text shown for an option is translated,
+ * through this value-to-key table.
+ */
+const OPTION_KEYS: Record<string, string> = {
+  Student: 'onboarding.options.student',
+  'Working professional': 'onboarding.options.professional',
+  Other: 'onboarding.options.other',
+  No: 'onboarding.options.no',
+  Occasionally: 'onboarding.options.occasionally',
+  Yes: 'onboarding.options.yes',
+  'Prefer not to say': 'onboarding.options.preferNotToSay',
+  'Early sleeper': 'onboarding.options.earlySleeper',
+  'Night owl': 'onboarding.options.nightOwl',
+  'Flexible / varies': 'onboarding.options.flexible',
+  'Very tidy': 'onboarding.options.veryTidy',
+  'Generally tidy': 'onboarding.options.generallyTidy',
+  'Relaxed, with shared cleaning': 'onboarding.options.relaxed',
+  Islam: 'onboarding.options.islam',
+  Hinduism: 'onboarding.options.hinduism',
+  Buddhism: 'onboarding.options.buddhism',
+  Christianity: 'onboarding.options.christianity',
+  'Other faith': 'onboarding.options.otherFaith',
+  'No religious affiliation': 'onboarding.options.noAffiliation',
+  'Non-smoking roommate preferred': 'onboarding.options.nonSmokingPreferred',
+  'Only if they smoke outside': 'onboarding.options.smokeOutside',
+  'Comfortable with smoking': 'onboarding.options.comfortableSmoking',
+  'No preference': 'onboarding.options.noPreference',
+  'Comfortable sharing across religions': 'onboarding.options.acrossReligions',
+  'Would like to discuss household practices first':
+    'onboarding.options.discussFirst',
+  'Prefer someone of the same religion': 'onboarding.options.sameReligion',
+}
+/** Fields answered from a fixed list; the rest are free text and shown as typed. */
+const CHOICE_FIELDS: (keyof ClientProfile)[] = [
+  'occupation',
+  'smoking',
+  'roommateSmoking',
+  'sleep',
+  'cleanliness',
+  'religion',
+  'differentReligion',
 ]
 export function ClientLogin({
   profile,
@@ -46,6 +90,7 @@ export function ClientLogin({
   const [consent, setConsent] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const navigate = useNavigate()
+  const { t } = useTranslation()
   function update(field: keyof ClientProfile, value: string) {
     setDraft((prev) => ({ ...prev, [field]: value }))
   }
@@ -81,10 +126,14 @@ export function ClientLogin({
           onChange={(e) => update(field, e.target.value)}
         >
           <option value="">
-            {optional ? 'Prefer not to say' : 'Choose an option'}
+            {optional
+              ? t('onboarding.options.preferNotToSay')
+              : t('onboarding.chooseOption')}
           </option>
           {options.map((option) => (
-            <option key={option}>{option}</option>
+            <option key={option} value={option}>
+              {OPTION_KEYS[option] ? t(OPTION_KEYS[option]) : option}
+            </option>
           ))}
         </select>
       </label>
@@ -93,52 +142,44 @@ export function ClientLogin({
   return (
     <section className="login-layout">
       <aside className="login-intro">
-        <p className="eyebrow">CLIENT LOGIN</p>
+        <p className="eyebrow">{t('login.eyebrow')}</p>
         <h1>
-          A home that
+          {t('login.title1')}
           <br />
-          fits your life.
+          {t('login.title2')}
         </h1>
-        <p>
-          Tell us a little about yourself and the people you would enjoy living
-          with before completing your first login.
-        </p>
+        <p>{t('onboarding.lead')}</p>
         <ul>
-          <li>Your living habits</li>
-          <li>Your room and budget preferences</li>
-          <li>What matters in a roommate</li>
+          <li>{t('onboarding.point1')}</li>
+          <li>{t('onboarding.point2')}</li>
+          <li>{t('onboarding.point3')}</li>
         </ul>
-        <p className="privacy-copy">
-          Religion and faith-related preferences are optional. You can leave
-          them unanswered. Your answers are not displayed on public room posts.
-        </p>
+        <p className="privacy-copy">{t('onboarding.privacy')}</p>
         <Link className="text-link" to="/">
-          Keep browsing without logging in
+          {t('login.keepBrowsing')}
         </Link>
       </aside>
       <div className="onboarding-card">
-        <ol className="step-list" aria-label="Profile setup progress">
+        <ol className="step-list" aria-label={t('onboarding.progress')}>
           {steps.map((label, index) => (
             <li key={label} aria-current={step === index ? 'step' : undefined}>
               <span>{index < step ? '✓' : index + 1}</span>
-              <small>{label}</small>
+              <small>{t(label)}</small>
             </li>
           ))}
         </ol>
         <h2 ref={heading} tabIndex={-1}>
-          {steps[step]}
+          {t(steps[step])}
         </h2>
         <p className="step-caption">
-          Step {step + 1} of 4 ·{' '}
-          {step === 3
-            ? 'Check your answers before continuing.'
-            : 'A few details to help you find your people.'}
+          {t('onboarding.stepOf', { step: step + 1 })} ·{' '}
+          {step === 3 ? t('onboarding.captionReview') : t('onboarding.caption')}
         </p>
         <form onSubmit={next} className="onboarding-form">
           {step === 0 && (
             <>
               <label>
-                Your name
+                {t('onboarding.name')}
                 <input
                   autoComplete="name"
                   value={draft.name}
@@ -146,27 +187,27 @@ export function ClientLogin({
                   required
                   pattern=".*\S.*"
                   maxLength={80}
-                  placeholder="What should we call you?"
+                  placeholder={t('onboarding.namePlaceholder')}
                 />
               </label>
-              {choice('occupation', 'What do you do?', [
+              {choice('occupation', t('onboarding.occupation'), [
                 'Student',
                 'Working professional',
                 'Other',
               ])}
               <label>
-                Preferred area or city
+                {t('onboarding.area')}
                 <input
                   value={draft.area}
                   onChange={(e) => update('area', e.target.value)}
                   required
                   pattern=".*\S.*"
                   maxLength={100}
-                  placeholder="e.g. Bashundhara, Dhaka"
+                  placeholder={t('onboarding.areaPlaceholder')}
                 />
               </label>
               <label>
-                Maximum monthly rent (৳)
+                {t('onboarding.budget')}
                 <input
                   type="number"
                   min="1"
@@ -175,32 +216,32 @@ export function ClientLogin({
                   value={draft.budget}
                   onChange={(e) => update('budget', e.target.value)}
                   required
-                  placeholder="e.g. 8000"
+                  placeholder={t('onboarding.budgetPlaceholder')}
                 />
               </label>
             </>
           )}
           {step === 1 && (
             <>
-              {choice('smoking', 'Do you smoke?', [
+              {choice('smoking', t('onboarding.smoking'), [
                 'No',
                 'Occasionally',
                 'Yes',
                 'Prefer not to say',
               ])}
-              {choice('sleep', 'Your usual sleep schedule', [
+              {choice('sleep', t('onboarding.sleep'), [
                 'Early sleeper',
                 'Night owl',
                 'Flexible / varies',
               ])}
-              {choice('cleanliness', 'How do you like to keep your space?', [
+              {choice('cleanliness', t('onboarding.cleanliness'), [
                 'Very tidy',
                 'Generally tidy',
                 'Relaxed, with shared cleaning',
               ])}
               {choice(
                 'religion',
-                'Your religion (optional)',
+                t('onboarding.religion'),
                 [
                   'Islam',
                   'Hinduism',
@@ -215,19 +256,15 @@ export function ClientLogin({
           )}
           {step === 2 && (
             <>
-              {choice(
-                'roommateSmoking',
-                'Are you comfortable with a roommate who smokes?',
-                [
-                  'Non-smoking roommate preferred',
-                  'Only if they smoke outside',
-                  'Comfortable with smoking',
-                  'No preference',
-                ],
-              )}
+              {choice('roommateSmoking', t('onboarding.roommateSmoking'), [
+                'Non-smoking roommate preferred',
+                'Only if they smoke outside',
+                'Comfortable with smoking',
+                'No preference',
+              ])}
               {choice(
                 'differentReligion',
-                'Sharing with someone of a different religion (optional)',
+                t('onboarding.differentReligion'),
                 [
                   'Comfortable sharing across religions',
                   'Would like to discuss household practices first',
@@ -236,19 +273,15 @@ export function ClientLogin({
                 ],
                 true,
               )}
-              <p className="field-help">
-                These optional answers describe your shared-living preferences.
-                They do not hide any listings or exclude people from the public
-                feed.
-              </p>
+              <p className="field-help">{t('onboarding.optionalHelp')}</p>
               <label>
-                What else would you like in a roommate? (optional)
+                {t('onboarding.about')}
                 <textarea
                   rows={4}
                   maxLength={1000}
                   value={draft.about}
                   onChange={(e) => update('about', e.target.value)}
-                  placeholder="e.g. Quiet on study nights, happy to share cooking, respectful of personal space…"
+                  placeholder={t('onboarding.aboutPlaceholder')}
                 />
               </label>
             </>
@@ -263,19 +296,12 @@ export function ClientLogin({
                   onChange={(e) => setConsent(e.target.checked)}
                   required
                 />
-                <span>
-                  I agree to use these answers for my demo profile. I can edit
-                  or clear them at any time.
-                </span>
+                <span>{t('onboarding.consent')}</span>
               </label>
               <button className="google-button" type="button" disabled>
-                <span aria-hidden="true">G</span> Continue with Google · Coming
-                soon
+                <span aria-hidden="true">G</span> {t('onboarding.googleSoon')}
               </button>
-              <p className="field-help">
-                Google / Gmail sign-in will be connected when the backend is
-                ready. No Google account or email is accessed in this preview.
-              </p>
+              <p className="field-help">{t('onboarding.googleHelp')}</p>
             </>
           )}
           <div className="onboarding-actions">
@@ -285,42 +311,47 @@ export function ClientLogin({
                 className="secondary"
                 onClick={() => move(step - 1)}
               >
-                Back
+                {t('onboarding.back')}
               </button>
             )}
             <button className="button" type="submit">
-              {step === 3 ? 'Finish demo profile' : 'Continue'}
+              {step === 3 ? t('onboarding.finish') : t('onboarding.continue')}
             </button>
           </div>
-          <p className="field-help">
-            Frontend preview: answers stay in memory only and reset when you
-            refresh. This does not create or authenticate an account.
-          </p>
+          <p className="field-help">{t('onboarding.previewHelp')}</p>
         </form>
       </div>
     </section>
   )
 }
 function ProfileDetails({ profile }: { profile: ClientProfile }) {
+  const { t } = useTranslation()
   const labels: Record<keyof ClientProfile, string> = {
-    name: 'Name',
-    occupation: 'Occupation',
-    area: 'Preferred area',
-    budget: 'Monthly budget (৳)',
-    smoking: 'Smoking',
-    roommateSmoking: 'Roommate smoking preference',
-    sleep: 'Sleep schedule',
-    cleanliness: 'Cleanliness',
-    religion: 'Religion (optional)',
-    differentReligion: 'Different-religion sharing (optional)',
-    about: 'Other roommate preferences',
+    name: t('onboarding.fields.name'),
+    occupation: t('onboarding.fields.occupation'),
+    area: t('onboarding.fields.area'),
+    budget: t('onboarding.fields.budget'),
+    smoking: t('onboarding.fields.smoking'),
+    roommateSmoking: t('onboarding.fields.roommateSmoking'),
+    sleep: t('onboarding.fields.sleep'),
+    cleanliness: t('onboarding.fields.cleanliness'),
+    religion: t('onboarding.fields.religion'),
+    differentReligion: t('onboarding.fields.differentReligion'),
+    about: t('onboarding.fields.about'),
+  }
+  const shown = (key: keyof ClientProfile) => {
+    const value = profile[key]
+    if (!value) return t('common.notProvided')
+    return CHOICE_FIELDS.includes(key) && OPTION_KEYS[value]
+      ? t(OPTION_KEYS[value])
+      : value
   }
   return (
     <dl className="profile-details">
       {(Object.keys(labels) as (keyof ClientProfile)[]).map((key) => (
         <div key={key}>
           <dt>{labels[key]}</dt>
-          <dd>{profile[key] || 'Not provided'}</dd>
+          <dd>{shown(key)}</dd>
         </div>
       ))}
     </dl>
@@ -333,43 +364,38 @@ export function ClientProfilePage({
   profile: ClientProfile | null
   clear: () => void
 }) {
+  const { t } = useTranslation()
   if (!profile)
     return (
       <section className="narrow empty">
-        <h1>Your client profile</h1>
-        <p>
-          Complete your preferences to preview your profile, or browse all
-          published posts without logging in.
-        </p>
+        <h1>{t('onboarding.profile.emptyTitle')}</h1>
+        <p>{t('onboarding.profile.emptyBody')}</p>
         <Link className="button" to="/login">
-          Set up client profile
+          {t('onboarding.profile.setup')}
         </Link>
         <Link className="text-link" to="/">
-          Browse rooms
+          {t('onboarding.profile.browse')}
         </Link>
       </section>
     )
   return (
     <section className="narrow">
-      <p className="eyebrow">YOUR DEMO PROFILE</p>
-      <h1>Welcome, {profile.name}.</h1>
-      <p className="intro">
-        Your preferences are ready to review. Real Google login and personalized
-        matching will be connected later.
-      </p>
+      <p className="eyebrow">{t('onboarding.profile.eyebrow')}</p>
+      <h1>{t('onboarding.profile.welcome', { name: profile.name })}</h1>
+      <p className="intro">{t('onboarding.profile.intro')}</p>
       <div className="onboarding-card">
         <ProfileDetails profile={profile} />
         <div className="onboarding-actions">
           <Link className="button" to="/login">
-            Edit preferences
+            {t('onboarding.profile.edit')}
           </Link>
           <button className="secondary" onClick={clear}>
-            Clear demo profile
+            {t('onboarding.profile.clear')}
           </button>
         </div>
       </div>
       <Link className="text-link" to="/">
-        Browse all rooms
+        {t('onboarding.profile.browseAll')}
       </Link>
     </section>
   )

@@ -1,0 +1,53 @@
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  gap: 1rem;
+}
+.inbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.inbox-list button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 0.15rem;
+}
+.inbox-empty {
+  color: #666;
+}
+.thread-messages {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.thread-messages .mine {
+  justify-self: end;
+  background: #e8f4ff;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+}
+.thread-messages .theirs {
+  justify-self: start;
+  background: #f2f2f2;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+}
+.thread-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.seat-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+@media (max-width: 640px) {
+  .inbox {
+    grid-template-columns: 1fr;
+  }
+}

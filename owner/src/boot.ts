@@ -2,7 +2,7 @@
  * Bootstrap Firebase for the owner app.
  */
 
-import { initFirebase } from '@shared'
+import { connectEmulators, initAppCheck, initFirebase } from '@shared'
 import type { FirebaseConfig } from '@shared'
 
 function getConfig(): FirebaseConfig {
@@ -18,4 +18,6 @@ function getConfig(): FirebaseConfig {
 
 export function boot() {
   initFirebase(getConfig())
+  if (import.meta.env.VITE_USE_EMULATORS === 'true') connectEmulators()
+  initAppCheck(import.meta.env.VITE_RECAPTCHA_SITE_KEY)
 }

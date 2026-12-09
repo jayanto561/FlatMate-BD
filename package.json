@@ -14,8 +14,8 @@
     "typecheck": "npm --prefix shared run typecheck && npm --prefix client run typecheck && npm --prefix owner run typecheck && npm --prefix admin run typecheck",
     "format": "npm --prefix shared run format && npm --prefix client run format && npm --prefix owner run format && npm --prefix admin run format",
     "format:check": "npm --prefix shared run format:check && npm --prefix client run format:check && npm --prefix owner run format:check && npm --prefix admin run format:check",
-    "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix owner run check && npm --prefix admin run check",
-    "test:matching": "node --test tests/matching.test.mjs tests/properties.test.mjs",
+    "check": "npm --prefix shared run check && npm --prefix client run check && npm --prefix owner run check && npm --prefix admin run check && npm --prefix functions run check",
+    "test:matching": "node --test tests/matching.test.mjs tests/properties.test.mjs tests/geo.test.mjs tests/photoHash.test.mjs tests/messaging.test.mjs tests/i18n.test.mjs tests/geohash.test.mjs tests/migration.test.mjs tests/geoCover.test.mjs",
     "data:generate": "python3 scripts/generate_matching_data.py",
     "setup:ci": "npm --prefix shared ci --include=dev && npm --prefix client ci --include=dev && npm --prefix owner ci --include=dev && npm --prefix admin ci --include=dev",
     "deploy:check": "node scripts/validate-build-env.mjs --all && npm run test:matching && npm run check && node scripts/verify-build.mjs"

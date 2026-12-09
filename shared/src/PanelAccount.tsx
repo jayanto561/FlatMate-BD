@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from './auth'
 import { signInWithGoogle, signOutUser } from './auth'
+import { EmailTestLogin } from './dev/EmailTestLogin'
 import './panel-account.css'
 
 /** Compact account disclosure shared by the owner and administrator headers. */
@@ -11,9 +12,11 @@ export function PanelAccount({
   loading = false,
   renderNavigation,
   onSignOut = signOutUser,
+  emulatorLogin = false,
 }: {
   user: User | null
   role: string
+  emulatorLogin?: boolean
   loading?: boolean
   renderNavigation?: (close: () => void) => ReactNode
   onSignOut?: () => Promise<void>
@@ -197,6 +200,7 @@ export function PanelAccount({
           {busy ? 'Signing in…' : 'Sign in with Google'}
         </button>
       )}
+      {!user && <EmailTestLogin enabled={emulatorLogin} />}
       {error && !open && (
         <p className="panel-account-floating-error" role="alert">
           {error}

@@ -2,12 +2,12 @@
 
 Three React + TypeScript + Vite apps, with shared Firebase authentication, Firestore helpers and deterministic room matching.
 
-| Folder    | Purpose                                                                       | Development URL       |
-| --------- | ----------------------------------------------------------------------------- | --------------------- |
-| `client/` | Public room feed, matching preferences, recommendations, roommate posts       | http://localhost:5173 |
-| `owner/`  | Multiple properties, rental inventory and live room/apartment publication     | http://localhost:5174 |
-| `admin/`  | Live room moderation and user management, plus sample property/service queues | http://localhost:5175 |
-| `shared/` | Firebase setup, matching engine, shared forms and data access                 |
+| Folder    | Purpose                                                                           | Development URL       |
+| --------- | --------------------------------------------------------------------------------- | --------------------- |
+| `client/` | Public room feed, matching preferences, recommendations, roommate posts           | http://localhost:5173 |
+| `owner/`  | Multiple properties, rental inventory and live room/apartment publication         | http://localhost:5174 |
+| `admin/`  | Live listing moderation, reports and ID reviews, universities and user management | http://localhost:5175 |
+| `shared/` | Firebase setup, matching engine, shared forms and data access                     |
 
 ## Start locally
 
@@ -33,7 +33,17 @@ The public feed uses approved Firestore listings. The client portal displays liv
 
 **Publish the new `firestore.rules` and grant an administrator custom claim before using live moderation.** Complete steps are in [Firebase setup](docs/firebase-setup.md). The former email-based admin shortcut and Firestore role field no longer authorize administration.
 
-Profiles, listings and review history persist in Firestore. Owner properties and their linked rental inventory persist in Firestore. The owner Services/Requests screens and admin sample submission categories remain local demonstrations. The separate Rooms menu has been removed. There is no connected messaging, seat reservation, payments, identity verification or production image upload. Photos remain illustrative. Existing legacy listing records are not automatically migrated into the matching schema.
+Profiles, listings and review history persist in Firestore. Owner properties and their linked rental inventory persist in Firestore. Owner Requests shows real seat requests. Owner Services remains a labelled demonstration that is not saved. The admin sample queues have been removed. Payments are out of scope. See [the gap analysis](docs/GAP_ANALYSIS.md) for what is done, partial or not started.
+
+## New in this release
+
+- **Location and universities:** listings carry a Bangladesh-bounded location and a geohash. Students can see nearby universities and filter to listings within 5 km of theirs. Live location is optional and stays on the device.
+- **Messaging and seat requests:** signed-in users message a poster and request one to five seats. Owners accept, decline or release requests from **Messages** in the owner app.
+- **Reports, blocks and identity:** report a listing, block a person, and upload an ID for review. Approved identities get a public badge; ID photos are deleted after the decision.
+- **AI assistance:** suggested preferences from a plain-language description, draft listing descriptions, and an advisory scam check for admins. The AI never decides eligibility, ranking or approval.
+- **Notifications and Bangla:** notifications for messages and seat decisions; the client app has Bangla and English.
+
+Setup and deployment: [integration guide](docs/INTEGRATION.md).
 
 ## Checks and sample data
 
@@ -41,6 +51,9 @@ Profiles, listings and review history persist in Firestore. Owner properties and
 npm run test:matching
 npm run check
 npm run data:generate
+npm --prefix functions test
+npm --prefix tools run test:rules
+npm --prefix client run e2e   # after npm run build
 ```
 
 `check` covers TypeScript, lint, formatting and production builds. The generator creates 5,000 fictional profiles and 2,000 fictional listings in `.demo-data/matching.json`, using a fixed seed and sensible constraints. It never writes to Firebase. Use `python3 scripts/generate_matching_data.py --help` to change counts, seed or output.

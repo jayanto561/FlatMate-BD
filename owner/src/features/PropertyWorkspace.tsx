@@ -146,6 +146,8 @@ export function PropertyWorkspace({
             name={name}
             owner
             properties={properties}
+            mapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''}
+            mapId={import.meta.env.VITE_GOOGLE_MAP_ID}
           />
         </>
       ) : (
@@ -353,6 +355,8 @@ export function PropertyWorkspace({
                 owner
                 properties={properties}
                 propertyId={active.id}
+                mapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''}
+                mapId={import.meta.env.VITE_GOOGLE_MAP_ID}
               />
             </>
           )}

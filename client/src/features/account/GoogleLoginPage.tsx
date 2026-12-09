@@ -6,12 +6,15 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuthContext } from './AuthContext'
+import { EmailTestLogin } from '@shared'
+import { Trans, useTranslation } from 'react-i18next'
 
 export function GoogleLoginPage() {
   const { login, user, loading } = useAuthContext()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   // Already signed in → redirect to home feed
   if (!loading && user) {
@@ -25,8 +28,7 @@ export function GoogleLoginPage() {
       await login()
       navigate('/', { replace: true })
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Sign-in failed. Please try again.'
+      const msg = err instanceof Error ? err.message : t('login.failed')
       // User closed the popup – don't treat that as an error.
       if ((err as { code?: string }).code === 'auth/popup-closed-by-user') {
         setError(null)
@@ -41,23 +43,20 @@ export function GoogleLoginPage() {
   return (
     <section className="login-layout">
       <aside className="login-intro">
-        <p className="eyebrow">CLIENT LOGIN</p>
+        <p className="eyebrow">{t('login.eyebrow')}</p>
         <h1>
-          A home that
+          {t('login.title1')}
           <br />
-          fits your life.
+          {t('login.title2')}
         </h1>
-        <p>
-          Sign in with your Google account to save your living preferences, find
-          compatible rooms, and publish a listing.
-        </p>
+        <p>{t('login.lead')}</p>
         <ul>
-          <li>Browse all available rooms</li>
-          <li>Save your matching preferences</li>
-          <li>Find rooms that fit your habits</li>
+          <li>{t('login.point1')}</li>
+          <li>{t('login.point2')}</li>
+          <li>{t('login.point3')}</li>
         </ul>
         <Link className="text-link" to="/">
-          Keep browsing without logging in
+          {t('login.keepBrowsing')}
         </Link>
       </aside>
 
@@ -88,11 +87,13 @@ export function GoogleLoginPage() {
           <path fill="none" d="M0 0h48v48H0z" />
         </svg>
 
-        <h2 className="login-title">Welcome to FlatMate BD</h2>
-        <p className="login-subtitle">
-          Sign in to access your personalised flatmate experience.
-        </p>
+        <h2 className="login-title">{t('login.welcome')}</h2>
+        <p className="login-subtitle">{t('login.subtitle')}</p>
 
+        <EmailTestLogin
+          enabled={import.meta.env.VITE_USE_EMULATORS === 'true'}
+          onSignedIn={() => navigate('/', { replace: true })}
+        />
         {error && (
           <p className="login-error" role="alert">
             {error}
@@ -108,7 +109,7 @@ export function GoogleLoginPage() {
           {busy ? (
             <>
               <span className="spinner" aria-hidden="true" />
-              Signing in…
+              {t('login.signingIn')}
             </>
           ) : (
             <>
@@ -137,21 +138,19 @@ export function GoogleLoginPage() {
                 />
                 <path fill="none" d="M0 0h48v48H0z" />
               </svg>
-              Continue with Google
+              {t('login.google')}
             </>
           )}
         </button>
 
         <p className="login-legal">
-          By signing in you agree to our{' '}
-          <Link className="text-link" to="/terms">
-            Terms of Service
-          </Link>{' '}
-          and{' '}
-          <Link className="text-link" to="/privacy">
-            Privacy Policy
-          </Link>
-          .
+          <Trans
+            i18nKey="login.legal"
+            components={{
+              terms: <Link className="text-link" to="/terms" />,
+              privacy: <Link className="text-link" to="/privacy" />,
+            }}
+          />
         </p>
       </div>
     </section>

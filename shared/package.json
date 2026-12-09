@@ -18,6 +18,7 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@types/google.maps": "^3.67.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "oxlint": "^1.94.0",

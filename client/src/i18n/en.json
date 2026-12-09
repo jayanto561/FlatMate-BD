@@ -1,0 +1,405 @@
+{
+  "nav": {
+    "rooms": "Rooms",
+    "forYou": "For You",
+    "preferences": "Preferences",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "language": "Language",
+    "main": "Main navigation"
+  },
+  "contact": {
+    "message": "Message the poster",
+    "requestSeat": "Request a seat",
+    "signIn": "<lnk>Sign in</lnk> to message the poster or request a seat.",
+    "seatSent": "Seat request sent. The poster will accept or decline it.",
+    "reportListing": "Report this listing",
+    "verified": "Identity verified",
+    "region": "Contact the poster",
+    "myMessages": "My messages and seat requests",
+    "error": "Something went wrong."
+  },
+  "messages": {
+    "title": "Messages",
+    "signIn": "Sign in to see your messages",
+    "mySeatRequests": "My seat requests",
+    "loading": "Loading…",
+    "back": "Back to all rooms",
+    "conversations": "Conversations",
+    "empty": "No conversations yet.",
+    "fallbackName": "Conversation",
+    "choose": "Choose a conversation.",
+    "threadMessages": "Messages in this conversation",
+    "message": "Message",
+    "send": "Send",
+    "sending": "Sending…",
+    "notSent": "Message not sent."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications yet.",
+    "markRead": "Mark as read",
+    "unread": "unread",
+    "pushEnable": "Turn on push notifications",
+    "pushRefresh": "Push is on for this browser. Press to refresh it.",
+    "pushBlocked": "Notifications are blocked in this browser. Allow them in the site settings to turn push on.",
+    "pushFailed": "Could not turn push on."
+  },
+  "seats": {
+    "ownerTitle": "Seat requests",
+    "empty": "No seat requests yet.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "release": "Release seats",
+    "cancel": "Cancel",
+    "updateFailed": "Could not update this request.",
+    "ownerLine_one": "wants {{count}} seat on {{title}}",
+    "ownerLine_other": "wants {{count}} seats on {{title}}",
+    "myLine_one": "{{title}} — {{count}} seat",
+    "myLine_other": "{{title}} — {{count}} seats",
+    "status": {
+      "pending": "pending",
+      "accepted": "accepted",
+      "declined": "declined",
+      "cancelled": "cancelled",
+      "released": "released"
+    }
+  },
+  "common": {
+    "notProvided": "Not provided",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "header": {
+    "skip": "Skip to content",
+    "post": "+ Post a room",
+    "checkingSignIn": "Checking sign-in…",
+    "signIn": "Sign in"
+  },
+  "app": {
+    "loadError": "Unable to load data: {{error}}",
+    "loadingRooms": "Loading approved rooms…"
+  },
+  "hero": {
+    "eyebrow": "YOUR SPACE. YOUR PEOPLE.",
+    "title1": "Find a room.",
+    "title2": "Feel at home.",
+    "lead1": "Rooms from local owners. Flatmates like you.",
+    "lead2": "Find your next place, all in one community.",
+    "chipRooms": "Rooms for rent",
+    "chipRoommates": "Roommates",
+    "chipApartments": "Apartments",
+    "note1": "A little space.",
+    "note2": "A fresh start."
+  },
+  "search": {
+    "region": "Search rooms",
+    "where": "Where do you want to live?",
+    "placeholder": "Search area, room, or hostel",
+    "budget": "Monthly budget",
+    "anyBudget": "Any budget",
+    "upTo": "Up to ৳{{amount}}",
+    "lookingFor": "Looking for",
+    "allTypes": "All post types"
+  },
+  "postType": {
+    "room": "Room for rent",
+    "apartment": "Apartment for rent",
+    "roommate": "Roommate needed"
+  },
+  "basis": {
+    "seat": "seat",
+    "room": "room",
+    "apartment": "apartment"
+  },
+  "role": {
+    "Owner": "Owner",
+    "Student": "Student"
+  },
+  "smokingRequirement": {
+    "any": "No restriction — smokers and non-smokers welcome",
+    "non-smoker": "Non-smokers only",
+    "outside-only": "Smoking outside only",
+    "smoker": "Smokers only"
+  },
+  "apt": {
+    "rooms": "{{n}} rooms",
+    "roomsMissing": "rooms: Not provided",
+    "bedrooms": "{{n}} bedrooms",
+    "bedroomsMissing": "bedrooms: Not provided",
+    "bathrooms": "{{n}} bathrooms",
+    "bathroomsMissing": "bathrooms: Not provided",
+    "balconies": "{{n}} balconies",
+    "balconiesMissing": "balconies: Not provided",
+    "kitchens": "{{n}} kitchens",
+    "kitchensMissing": "kitchens: Not provided",
+    "sqft": "{{n}} sq ft",
+    "sqftMissing": "sq ft: Not provided",
+    "floorMissing": "Floor: Not provided",
+    "groundFloor": "Ground floor",
+    "floor": "Floor {{n}}",
+    "living": "Living room: {{value}}",
+    "dining": "Dining room: {{value}}"
+  },
+  "card": {
+    "photoAlt": "Photo of {{title}}",
+    "genericAlt": "No photo added yet. Generic room picture shown.",
+    "viewAria": "View {{title}}",
+    "layoutMissing": "Apartment layout not provided",
+    "seats_one": "{{count}} seat",
+    "seats_other": "{{count}} seats",
+    "priceSuffix": "/ {{basis}} / month",
+    "perMonth": "৳{{amount}} / month",
+    "costs": "Utilities: {{utilities}} · Deposit: ৳{{deposit}}",
+    "smoking": "Smoking: {{value}}",
+    "ownerRole": "Hostel / property owner",
+    "studentRole": "Student · Room sharer",
+    "viewApartment": "View apartment",
+    "viewRoom": "View room"
+  },
+  "match": {
+    "disclaimer": "Scores describe preference alignment and do not guarantee compatibility. Monthly budgets include listed utilities; deposits are shown separately.",
+    "loadingProfile": "Loading your saved preferences…",
+    "setup": "<lnk>Set up your matching profile</lnk> to see recommendations.",
+    "notEnough": "Not enough preference data",
+    "alignment": "{{score}}% preference alignment",
+    "coverage": "{{coverage}}% of requested preference weight evaluated",
+    "mutual": "Mutual match",
+    "missing": "Missing details ({{n}})"
+  },
+  "feed": {
+    "nearUniversity": "Near my university ({{km}} km)",
+    "eyebrow": "FIND YOUR NEXT PLACE",
+    "heading": "Explore available rooms",
+    "sortBy": "Sort by",
+    "sortBest": "Best match",
+    "sortNewest": "Newest first",
+    "sortLow": "Rent: low to high",
+    "sortHigh": "Rent: high to low",
+    "filters": "Post type filters",
+    "allPosts": "All posts",
+    "results_one": "{{count}} place to explore",
+    "results_other": "{{count}} places to explore",
+    "live": "· Live listings",
+    "showMore": "Show more rooms ({{remaining}} more)",
+    "emptyMatchTitle": "No listings meet your saved requirements and these filters",
+    "emptyTitle": "No rooms match these filters",
+    "emptyMatchBody": "Check your area, total monthly budget, eligibility and essential conditions. Listings with unknown utility costs or required details are excluded.",
+    "emptyBody": "Try a different area or a higher budget.",
+    "editPreferences": "Edit my preferences",
+    "clear": "Clear filters"
+  },
+  "aside": {
+    "shareTitle1": "Have a room.",
+    "shareTitle2": "Need a roommate?",
+    "shareBody": "Share your space with someone who makes it feel like home.",
+    "postRoom": "Post your room",
+    "forRoommates": "For roommate posts",
+    "ownerTitle": "Own a hostel or rental?",
+    "ownerBody": "Manage your rooms and reach people looking for their next home.",
+    "ownerApp": "Manage your property in the separate owner app.",
+    "tipsTitle": "A good move starts here",
+    "tipsBody": "Visit the room, discuss shared costs, and get to know the people before making a decision."
+  },
+  "detail": {
+    "unavailable": "Room unavailable",
+    "browse": "Browse available rooms",
+    "back": "Back to all rooms",
+    "smokingRequirement": "Tenant smoking requirement:",
+    "layoutRegion": "Apartment layout",
+    "apartmentDetails": "Apartment details",
+    "postedBy": "Posted by {{name}}",
+    "entireAvailable": "Entire apartment available",
+    "apartmentUnavailable": "Apartment unavailable",
+    "availableSeats_one": "{{count}} available seat",
+    "availableSeats_other": "{{count}} available seats",
+    "note": "Photos are illustrative. Confirm availability and costs with the poster. Room enquiries are not connected yet.",
+    "summary": "{{description}} Monthly utilities: {{utilities}}. Deposit: ৳{{deposit}}. Rent basis: per {{basis}}. Available from {{from}}.",
+    "summaryUntil": "{{description}} Monthly utilities: {{utilities}}. Deposit: ৳{{deposit}}. Rent basis: per {{basis}}. Available from {{from}} until {{until}}.",
+    "dateUnconfirmed": "date unconfirmed"
+  },
+  "profile": {
+    "findFlatmates": "Find Flatmates",
+    "saveFirst": "Save your preferences first to update these results.",
+    "title": "Your preferences",
+    "signIn": "Sign in to save your matching profile"
+  },
+  "post": {
+    "signIn": "Sign in to publish a room"
+  },
+  "submitted": {
+    "title": "Your post is awaiting approval",
+    "body": "Your submission is saved in Firestore and will appear after admin approval.",
+    "back": "Back to rooms"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "link": "Find a room"
+  },
+  "footer": {
+    "tagline": "A place for you. People like you.",
+    "note": "FlatMate BD · Illustrative photos"
+  },
+  "login": {
+    "eyebrow": "CLIENT LOGIN",
+    "title1": "A home that",
+    "title2": "fits your life.",
+    "lead": "Sign in with your Google account to save your living preferences, find compatible rooms, and publish a listing.",
+    "point1": "Browse all available rooms",
+    "point2": "Save your matching preferences",
+    "point3": "Find rooms that fit your habits",
+    "keepBrowsing": "Keep browsing without logging in",
+    "welcome": "Welcome to FlatMate BD",
+    "subtitle": "Sign in to access your personalised flatmate experience.",
+    "signingIn": "Signing in…",
+    "google": "Continue with Google",
+    "legal": "By signing in you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
+    "failed": "Sign-in failed. Please try again."
+  },
+  "menu": {
+    "profile": "My Profile",
+    "dashboard": "Dashboard"
+  },
+  "nearby": {
+    "region": "Nearby universities and map",
+    "title": "Nearby",
+    "noKey": "The map needs the Google Maps key in this app’s environment.",
+    "hideLive": "Hide my live location",
+    "showLive": "Show my live location",
+    "denied": "Location permission was denied. Allow it in your browser settings.",
+    "unsupported": "Live location is not supported in this browser.",
+    "finding": "Finding you…",
+    "commute": "{{minutes}} min by rickshaw/bus to {{university}} (est.) · {{km}} km straight-line",
+    "chooseUniversity": "Choose your university to see commute estimates.",
+    "university": "{{name}}: {{km}} km · ~{{walk}} min walk · ~{{transit}} min transit (est.)",
+    "none": "No universities within {{km}} km."
+  },
+  "report": {
+    "reason": "Reason",
+    "reasons": {
+      "spam": "Spam or ads",
+      "scam": "Scam or asking for money first",
+      "fake-listing": "Fake or misleading listing",
+      "harassment": "Harassment",
+      "unsafe": "Unsafe or illegal",
+      "other": "Something else"
+    },
+    "details": "Details (optional)",
+    "send": "Send report",
+    "sending": "Sending…",
+    "thanks": "Thank you. Our team will review this report.",
+    "notSent": "Report not sent."
+  },
+  "identity": {
+    "region": "Identity verification",
+    "title": "Verify your identity",
+    "status": "Status:",
+    "statuses": {
+      "none": "Not verified yet",
+      "pending": "Under review",
+      "verified": "Verified",
+      "rejected": "Not approved"
+    },
+    "upload": "Upload a photo of your national ID (JPEG or PNG, under 5 MB)",
+    "thanks": "Thanks. We will review your ID and tell you the result here.",
+    "uploadFailed": "Upload failed."
+  },
+  "onboarding": {
+    "steps": {
+      "about": "About you",
+      "habits": "Living habits",
+      "roommate": "Roommate preferences",
+      "review": "Review & login"
+    },
+    "chooseOption": "Choose an option",
+    "lead": "Tell us a little about yourself and the people you would enjoy living with before completing your first login.",
+    "point1": "Your living habits",
+    "point2": "Your room and budget preferences",
+    "point3": "What matters in a roommate",
+    "privacy": "Religion and faith-related preferences are optional. You can leave them unanswered. Your answers are not displayed on public room posts.",
+    "progress": "Profile setup progress",
+    "stepOf": "Step {{step}} of 4",
+    "captionReview": "Check your answers before continuing.",
+    "caption": "A few details to help you find your people.",
+    "name": "Your name",
+    "namePlaceholder": "What should we call you?",
+    "occupation": "What do you do?",
+    "area": "Preferred area or city",
+    "areaPlaceholder": "e.g. Bashundhara, Dhaka",
+    "budget": "Maximum monthly rent (৳)",
+    "budgetPlaceholder": "e.g. 8000",
+    "smoking": "Do you smoke?",
+    "sleep": "Your usual sleep schedule",
+    "cleanliness": "How do you like to keep your space?",
+    "religion": "Your religion (optional)",
+    "roommateSmoking": "Are you comfortable with a roommate who smokes?",
+    "differentReligion": "Sharing with someone of a different religion (optional)",
+    "optionalHelp": "These optional answers describe your shared-living preferences. They do not hide any listings or exclude people from the public feed.",
+    "about": "What else would you like in a roommate? (optional)",
+    "aboutPlaceholder": "e.g. Quiet on study nights, happy to share cooking, respectful of personal space…",
+    "consent": "I agree to use these answers for my demo profile. I can edit or clear them at any time.",
+    "googleSoon": "Continue with Google · Coming soon",
+    "googleHelp": "Google / Gmail sign-in will be connected when the backend is ready. No Google account or email is accessed in this preview.",
+    "back": "Back",
+    "finish": "Finish demo profile",
+    "continue": "Continue",
+    "previewHelp": "Frontend preview: answers stay in memory only and reset when you refresh. This does not create or authenticate an account.",
+    "fields": {
+      "name": "Name",
+      "occupation": "Occupation",
+      "area": "Preferred area",
+      "budget": "Monthly budget (৳)",
+      "smoking": "Smoking",
+      "roommateSmoking": "Roommate smoking preference",
+      "sleep": "Sleep schedule",
+      "cleanliness": "Cleanliness",
+      "religion": "Religion (optional)",
+      "differentReligion": "Different-religion sharing (optional)",
+      "about": "Other roommate preferences"
+    },
+    "options": {
+      "student": "Student",
+      "professional": "Working professional",
+      "other": "Other",
+      "no": "No",
+      "occasionally": "Occasionally",
+      "yes": "Yes",
+      "preferNotToSay": "Prefer not to say",
+      "earlySleeper": "Early sleeper",
+      "nightOwl": "Night owl",
+      "flexible": "Flexible / varies",
+      "veryTidy": "Very tidy",
+      "generallyTidy": "Generally tidy",
+      "relaxed": "Relaxed, with shared cleaning",
+      "islam": "Islam",
+      "hinduism": "Hinduism",
+      "buddhism": "Buddhism",
+      "christianity": "Christianity",
+      "otherFaith": "Other faith",
+      "noAffiliation": "No religious affiliation",
+      "nonSmokingPreferred": "Non-smoking roommate preferred",
+      "smokeOutside": "Only if they smoke outside",
+      "comfortableSmoking": "Comfortable with smoking",
+      "noPreference": "No preference",
+      "acrossReligions": "Comfortable sharing across religions",
+      "discussFirst": "Would like to discuss household practices first",
+      "sameReligion": "Prefer someone of the same religion"
+    },
+    "profile": {
+      "emptyTitle": "Your client profile",
+      "emptyBody": "Complete your preferences to preview your profile, or browse all published posts without logging in.",
+      "setup": "Set up client profile",
+      "browse": "Browse rooms",
+      "eyebrow": "YOUR DEMO PROFILE",
+      "welcome": "Welcome, {{name}}.",
+      "intro": "Your preferences are ready to review. Real Google login and personalized matching will be connected later.",
+      "edit": "Edit preferences",
+      "clear": "Clear demo profile",
+      "browseAll": "Browse all rooms"
+    }
+  },
+  "block": {
+    "block": "Block this person",
+    "unblock": "Unblock this person"
+  }
+}

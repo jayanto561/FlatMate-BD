@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Listing photos: public read, owner-only write and delete, JPEG only, under 3 MB.
+// Rules cannot count photos per listing; the Firestore rules cap listing photos at 8.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /listings/{uid}/{listingId}/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && fileName.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size < 3 * 1024 * 1024;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ID photos for verification: the owner uploads once, only admins read or delete. Private by design.
+    match /idVerifications/{uid}/{fileName} {
+      allow read, delete: if request.auth != null && request.auth.token.admin == true;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && (request.resource.contentType == 'image/jpeg' || request.resource.contentType == 'image/png')
+        && request.resource.size < 5 * 1024 * 1024;
+      allow update: if false;
+    }
+
+    // Everything else is closed by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

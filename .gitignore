@@ -11,3 +11,7 @@
 **/.vercel/
 **/*firebase-adminsdk*.json
 **/service-account*.json
+**/.env.*
+!**/.env.example
+**/test-results/
+**/playwright-report/

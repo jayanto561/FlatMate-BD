@@ -1,3 +1,10 @@
+import {
+  blendCommute,
+  commuteForStudent,
+  type CommuteEstimate,
+} from './geo/studentRecommend.ts'
+import { SEED_UNIVERSITIES, type University } from './geo/universities.ts'
+
 /** Deterministic preference alignment, never a prediction of living outcomes. */
 export type Habits = {
   smoking: string
@@ -26,6 +33,9 @@ export interface MatchProfile {
   moveIn: string
   habits: Habits
   preferences: Preferences
+  /** Optional: legacy profiles without these fields behave as non-students. */
+  isStudent?: boolean
+  universityId?: string
 }
 export interface ApartmentDetails {
   rooms: number | null
@@ -83,6 +93,15 @@ function meetsSmokingRequirement(
       return false
   }
 }
+export const rentAudiences = [
+  'anyone',
+  'students',
+  'students-preferred',
+  'professionals',
+] as const
+export type RentAudience = (typeof rentAudiences)[number]
+export const MAX_LISTING_PHOTOS = 8
+
 export const listingTypes = [
   'Room for rent',
   'Apartment for rent',
@@ -124,6 +143,14 @@ export interface MatchListing {
   preferences: Preferences
   status: 'pending' | 'approved' | 'rejected'
   rejectionReason: string
+  /** Optional schema fields: legacy listings omit them and keep their behaviour. */
+  location?: { lat: number; lng: number } | null
+  address?: string
+  rentAudience?: RentAudience
+  nearbyUniversities?: string[]
+  photos?: string[]
+  /** Perceptual hashes (dHash) of each photo, computed in the browser on upload. */
+  photoHashes?: string[]
 }
 export const emptyHabits = (): Habits => ({
   smoking: '',
@@ -178,6 +205,11 @@ export const emptyMatchListing = (): Omit<MatchListing, 'id'> => ({
   status: 'pending',
   rejectionReason: '',
 })
+/** Commute is a soft signal, worth 15% of the soft score when a student has a pin and university. */
+export const COMMUTE_BLEND_WEIGHT = 0.15
+/** Commute counts towards coverage as this many weight points, like one preference. */
+export const COMMUTE_COVERAGE_WEIGHT = 15
+
 export const weights: Record<string, number> = {
   smoking: 4,
   sleep: 3,
@@ -198,6 +230,8 @@ export interface Alignment {
   differences: string[]
   unknown: string[]
   blocked: boolean
+  /** Total weight of preferences the profile actually stated. */
+  applicableWeight: number
 }
 function alignment(
   wanted: Preferences,
@@ -246,15 +280,19 @@ function alignment(
     differences,
     unknown,
     blocked,
+    applicableWeight: total,
   }
 }
 export interface MatchResult extends Alignment {
   listing: MatchListing
   mutual: boolean
+  commute: CommuteEstimate | null
 }
+
 export function matchListing(
   profile: MatchProfile,
   listing: MatchListing,
+  universities: readonly University[] = SEED_UNIVERSITIES,
 ): MatchResult | null {
   if (!listingTypes.includes(listing.type)) return null
   // Unknown extra costs cannot satisfy a hard total-monthly-budget constraint.
@@ -277,6 +315,10 @@ export function matchListing(
   )
     return null
   if (listing.gender && listing.gender !== profile.gender) return null
+  // Hard audience rule: 'students' excludes non-students, 'professionals' excludes students.
+  const audience = listing.rentAudience ?? 'anyone'
+  if (audience === 'students' && !profile.isStudent) return null
+  if (audience === 'professionals' && profile.isStudent) return null
   if (
     !meetsSmokingRequirement(listing.smokingRequirement, profile.habits.smoking)
   )
@@ -305,16 +347,45 @@ export function matchListing(
   if (reverse?.blocked) return null
   const mutual = reverse?.score != null && forward.score != null
   // The lower directional score prevents one-sided enthusiasm inflating a match.
+  const baseScore = mutual
+    ? Math.min(forward.score!, reverse!.score!)
+    : forward.score
+  const baseCoverage = mutual
+    ? Math.min(forward.coverage, reverse!.coverage)
+    : forward.coverage
+  // Commute applies to students only. A missing pin or university lowers coverage
+  // but leaves the score unchanged unless a commute value exists to blend in.
+  const commuteApplies = profile.isStudent === true
+  const commute = commuteApplies
+    ? commuteForStudent(listing.location, profile.universityId, universities)
+    : null
+  const applicable = forward.applicableWeight
+  let coverage = baseCoverage
+  if (commuteApplies && applicable > 0) {
+    const evaluatedBase = (baseCoverage / 100) * applicable
+    coverage = Math.round(
+      ((evaluatedBase + (commute ? COMMUTE_COVERAGE_WEIGHT : 0)) /
+        (applicable + COMMUTE_COVERAGE_WEIGHT)) *
+        100,
+    )
+  }
+  const commuteLine = commute
+    ? `Commute to ${commute.universityName}: ${commute.km.toFixed(1)} km · ~${commute.walkMin} min walk · ~${commute.transitMin} min by bus/rickshaw (est.)`
+    : null
   return {
     ...forward,
     listing,
     mutual,
-    score: mutual ? Math.min(forward.score!, reverse!.score!) : forward.score,
-    coverage: mutual
-      ? Math.min(forward.coverage, reverse!.coverage)
-      : forward.coverage,
+    commute,
+    applicableWeight: applicable,
+    score: blendCommute(baseScore, commute, COMMUTE_BLEND_WEIGHT),
+    coverage,
     reasons: [
       ...forward.reasons,
+      ...(commuteLine ? [commuteLine] : []),
+      ...(audience === 'students-preferred' && profile.isStudent
+        ? ['Listing prefers students and you are a student']
+        : []),
       ...(listing.smokingRequirement && listing.smokingRequirement !== 'any'
         ? [
             `Smoking requirement met: ${smokingRequirementLabel(listing.smokingRequirement)}`,
@@ -329,6 +400,9 @@ export function matchListing(
     unknown: [
       ...forward.unknown,
       ...(reverse?.unknown.map((s) => `Household: ${s}`) ?? []),
+      ...(commuteApplies && !commute
+        ? ['Commute: needs the listing pin and your university']
+        : []),
     ],
   }
 }

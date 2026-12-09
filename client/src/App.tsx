@@ -3,17 +3,29 @@ import livingRoomPhoto from './assets/hero/shared-living-room.jpg'
 import bedroomPhoto from './assets/hero/cozy-bedroom.jpg'
 import {
   MatchingProfile,
-  apartmentSummary,
-  smokingRequirementLabel,
   ListingPublisher,
+  MATCHING_LABELS_BN,
+  MATCHING_LABELS_EN,
   watchMatchProfile,
   watchMatchListings,
   rankListings,
 } from '@shared'
-import type { MatchListing, MatchProfile, MatchResult } from '@shared'
+import type {
+  ApartmentDetails,
+  MatchListing,
+  MatchProfile,
+  MatchResult,
+  SmokingRequirement,
+} from '@shared'
 import { GoogleLoginPage } from './features/account/GoogleLoginPage'
 import { UserMenu } from './features/account/UserMenu'
 import { useAuthContext } from './features/account/AuthContext'
+import { ContactPoster } from './features/messaging/ContactPoster'
+import { NotificationsPage } from './features/messaging/NotificationsPage'
+import { LanguageSwitcher } from './features/i18n/LanguageSwitcher'
+import { Trans, useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
+import { MessagesPage } from './features/messaging/MessagesPage'
 import {
   BrowserRouter,
   Link,
@@ -22,29 +34,100 @@ import {
   Routes,
   useParams,
 } from 'react-router-dom'
-import { filterListings, money, postTypes } from './features/listings/data'
+import {
+  filterListings,
+  genericRoomPhoto,
+  money,
+  postTypes,
+} from './features/listings/data'
 import type { Listing } from './features/listings/data'
+import {
+  ListingNearby,
+  NEAR_UNIVERSITY_KM,
+  isNearUniversity,
+  useUniversities,
+} from './features/location/ListingNearby'
+
+/**
+ * Stored values (post type, rent basis, poster role) stay in English because they are saved in
+ * Firestore and used as filter keys. Only the text shown for them is translated.
+ */
+const POST_TYPE_KEYS: Record<string, string> = {
+  'Room for rent': 'postType.room',
+  'Apartment for rent': 'postType.apartment',
+  'Roommate needed': 'postType.roommate',
+}
+const BASIS_KEYS: Record<string, string> = {
+  seat: 'basis.seat',
+  room: 'basis.room',
+  apartment: 'basis.apartment',
+}
+const stored = (t: TFunction, keys: Record<string, string>, value: string) =>
+  keys[value] ? t(keys[value]) : value
+const postTypeLabel = (t: TFunction, type: string) =>
+  stored(t, POST_TYPE_KEYS, type)
+const basisLabel = (t: TFunction, basis?: string) =>
+  stored(t, BASIS_KEYS, basis || 'seat')
+const smokingLabel = (t: TFunction, value?: SmokingRequirement) =>
+  t(`smokingRequirement.${value ?? 'any'}`)
+
+/** Same wording as the shared `apartmentSummary`, in the chosen language. */
+function apartmentText(t: TFunction, a: ApartmentDetails) {
+  const count = (v: number | null, key: string) =>
+    v == null ? t(`apt.${key}Missing`) : t(`apt.${key}`, { n: v })
+  const yesNo = (v: boolean | null) =>
+    v == null ? t('common.notProvided') : v ? t('common.yes') : t('common.no')
+  return [
+    count(a.rooms, 'rooms'),
+    count(a.bedrooms, 'bedrooms'),
+    count(a.bathrooms, 'bathrooms'),
+    count(a.balconies, 'balconies'),
+    count(a.kitchens, 'kitchens'),
+    count(a.areaSqft, 'sqft'),
+    a.floor == null
+      ? t('apt.floorMissing')
+      : a.floor === 0
+        ? t('apt.groundFloor')
+        : t('apt.floor', { n: a.floor }),
+    t('apt.living', { value: yesNo(a.livingRoom) }),
+    t('apt.dining', { value: yesNo(a.diningRoom) }),
+  ].join(' · ')
+}
 
 function RoomImage({ listing }: { listing: Listing }) {
+  const { t } = useTranslation()
+  const ownPhoto = listing.photos?.[0]
   return (
     <div className="room-image">
-      <img
-        src={`https://images.unsplash.com/${listing.image}?auto=format&fit=crop&w=900&q=80`}
-        alt="Illustrative bedroom interior"
-        loading="lazy"
-      />
+      {ownPhoto ? (
+        <img
+          src={ownPhoto}
+          alt={t('card.photoAlt', { title: listing.title })}
+          loading="lazy"
+        />
+      ) : (
+        <img
+          src={`https://images.unsplash.com/${listing.image}?auto=format&fit=crop&w=900&q=80`}
+          alt={t('card.genericAlt')}
+          loading="lazy"
+        />
+      )}
       <span
         className={`post-tag ${listing.type === 'Roommate needed' ? 'purple' : ''}`}
       >
-        {listing.type}
+        {postTypeLabel(t, listing.type)}
       </span>
     </div>
   )
 }
 function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
+  const { t } = useTranslation()
   return (
     <article className="room-card">
-      <Link to={`/rooms/${listing.id}`} aria-label={`View ${listing.title}`}>
+      <Link
+        to={`/rooms/${listing.id}`}
+        aria-label={t('card.viewAria', { title: listing.title })}
+      >
         <RoomImage listing={listing} />
       </Link>
       <div className="card-content">
@@ -61,14 +144,14 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
               ? [
                   listing.apartment.bedrooms == null
                     ? ''
-                    : `${listing.apartment.bedrooms} bedrooms`,
+                    : t('apt.bedrooms', { n: listing.apartment.bedrooms }),
                   listing.apartment.bathrooms == null
                     ? ''
-                    : `${listing.apartment.bathrooms} bathrooms`,
+                    : t('apt.bathrooms', { n: listing.apartment.bathrooms }),
                 ]
                   .filter(Boolean)
-                  .join(' · ') || 'Apartment layout not provided'
-              : `${listing.seats} ${listing.seats === 1 ? 'seat' : 'seats'}`}
+                  .join(' · ') || t('card.layoutMissing')
+              : t('card.seats', { count: listing.seats })}
           </span>
         </div>
         {listing.rentalKind === 'apartment' && listing.apartment && (
@@ -76,13 +159,13 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
             {[
               listing.apartment.rooms == null
                 ? ''
-                : `${listing.apartment.rooms} rooms`,
+                : t('apt.rooms', { n: listing.apartment.rooms }),
               listing.apartment.balconies == null
                 ? ''
-                : `${listing.apartment.balconies} balconies`,
+                : t('apt.balconies', { n: listing.apartment.balconies }),
               listing.apartment.areaSqft == null
                 ? ''
-                : `${listing.apartment.areaSqft} sq ft`,
+                : t('apt.sqft', { n: listing.apartment.areaSqft }),
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -90,28 +173,37 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
         )}
         <div className="price">
           <strong>৳{money(listing.rent)}</strong>
-          <span> / {listing.rentBasis || 'seat'} / month</span>
+          <span>
+            {' '}
+            {t('card.priceSuffix', { basis: basisLabel(t, listing.rentBasis) })}
+          </span>
         </div>
         <p>
-          Utilities:{' '}
-          {listing.utilities == null
-            ? 'Not provided'
-            : `৳${money(listing.utilities)} / month`}{' '}
-          · Deposit: ৳{money(listing.deposit ?? 0)}
+          {t('card.costs', {
+            utilities:
+              listing.utilities == null
+                ? t('common.notProvided')
+                : t('card.perMonth', { amount: money(listing.utilities) }),
+            deposit: money(listing.deposit ?? 0),
+          })}
         </p>
         {listing.role === 'Owner' && (
-          <p>Smoking: {smokingRequirementLabel(listing.smokingRequirement)}</p>
+          <p>
+            {t('card.smoking', {
+              value: smokingLabel(t, listing.smokingRequirement),
+            })}
+          </p>
         )}
         {match && (
           <div className="match-summary">
             <strong>
               {match.score === null
-                ? 'Not enough preference data'
-                : `${match.score}% preference alignment`}
+                ? t('match.notEnough')
+                : t('match.alignment', { score: match.score })}
             </strong>
             <p>
-              {match.coverage}% of requested preference weight evaluated
-              {match.mutual ? ' · Mutual match' : ''}
+              {t('match.coverage', { coverage: match.coverage })}
+              {match.mutual ? ` · ${t('match.mutual')}` : ''}
             </p>
             {match.reasons.map((r) => (
               <p key={r}>✓ {r}</p>
@@ -121,7 +213,9 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
             ))}
             {match.unknown.length > 0 && (
               <details>
-                <summary>Missing details ({match.unknown.length})</summary>
+                <summary>
+                  {t('match.missing', { n: match.unknown.length })}
+                </summary>
                 {match.unknown.map((r) => (
                   <p key={r}>{r}</p>
                 ))}
@@ -135,20 +229,23 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
             <strong>{listing.author}</strong>
             <small>
               {listing.role === 'Owner'
-                ? 'Hostel / property owner'
-                : 'Student · Room sharer'}
+                ? t('card.ownerRole')
+                : t('card.studentRole')}
             </small>
           </div>
           <Link to={`/rooms/${listing.id}`} className="details-link">
             {listing.rentalKind === 'apartment'
-              ? 'View apartment'
-              : 'View room'}
+              ? t('card.viewApartment')
+              : t('card.viewRoom')}
           </Link>
         </div>
       </div>
     </article>
   )
 }
+/** How many cards the feed adds each time. All approved posts are still loaded live. */
+const FEED_PAGE_SIZE = 12
+
 function Feed({
   listings,
   matches,
@@ -162,11 +259,15 @@ function Feed({
   hasProfile?: boolean
   profileLoading?: boolean
 }) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [type, setType] = useState('')
   const [maxRent, setMaxRent] = useState('')
   const [sort, setSort] = useState('recent')
-  const visible = matching ? matches.map((m) => toDisplay(m.listing)) : listings
+  const [paging, setPaging] = useState({ key: '', pages: 1 })
+  const visible = matching
+    ? matches.map((m) => toDisplay(m.listing, t))
+    : listings
   const filtered = filterListings(
     visible,
     query,
@@ -177,25 +278,29 @@ function Feed({
     filtered.sort((a, b) =>
       sort === 'low' ? a.rent - b.rent : b.rent - a.rent,
     )
+  // Cards are shown a page at a time; changing any filter starts again from the first page.
+  const filterKey = [query, type, maxRent, sort, matching].join('|')
+  const pages = paging.key === filterKey ? paging.pages : 1
+  const shown = filtered.slice(0, pages * FEED_PAGE_SIZE)
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">YOUR SPACE. YOUR PEOPLE.</p>
+          <p className="eyebrow">{t('hero.eyebrow')}</p>
           <h1>
-            Find a room.
+            {t('hero.title1')}
             <br />
-            Feel at home.
+            {t('hero.title2')}
           </h1>
           <p>
-            Rooms from local owners. Flatmates like you.
+            {t('hero.lead1')}
             <br />
-            Find your next place, all in one community.
+            {t('hero.lead2')}
           </p>
           <div className="hero-chips">
-            <span>Rooms for rent</span>
-            <span>Roommates</span>
-            <span>Apartments</span>
+            <span>{t('hero.chipRooms')}</span>
+            <span>{t('hero.chipRoommates')}</span>
+            <span>{t('hero.chipApartments')}</span>
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
@@ -212,97 +317,101 @@ function Feed({
             <img src={bedroomPhoto} alt="" width="800" height="800" />
           </div>
           <div className="art-note">
-            A little space.
+            {t('hero.note1')}
             <br />
-            <strong>A fresh start.</strong>
+            <strong>{t('hero.note2')}</strong>
           </div>
         </div>
+      </section>
+      <section className="search-bar" aria-label={t('search.region')}>
+        <label className="search-field">
+          {t('search.where')}
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('search.placeholder')}
+          />
+        </label>
+        <label>
+          {t('search.budget')}
+          <select value={maxRent} onChange={(e) => setMaxRent(e.target.value)}>
+            <option value="">{t('search.anyBudget')}</option>
+            <option value="5000">
+              {t('search.upTo', { amount: '5,000' })}
+            </option>
+            <option value="8000">
+              {t('search.upTo', { amount: '8,000' })}
+            </option>
+            <option value="10000">
+              {t('search.upTo', { amount: '10,000' })}
+            </option>
+          </select>
+        </label>
+        <label>
+          {t('search.lookingFor')}
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">{t('search.allTypes')}</option>
+            {postTypes.map((pt) => (
+              <option key={pt} value={pt}>
+                {postTypeLabel(t, pt)}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
       {matching && (
         <section className="matching-panel">
           <>
-            <p>
-              Scores describe preference alignment and do not guarantee
-              compatibility. Monthly budgets include listed utilities; deposits
-              are shown separately.
-            </p>
-            {profileLoading && (
-              <p role="status">Loading your saved preferences…</p>
-            )}
+            <p>{t('match.disclaimer')}</p>
+            {profileLoading && <p role="status">{t('match.loadingProfile')}</p>}
             {!profileLoading && !hasProfile && (
               <p>
-                <Link to="/profile">Set up your matching profile</Link> to see
-                recommendations.
+                <Trans
+                  i18nKey="match.setup"
+                  components={{ lnk: <Link to="/profile" /> }}
+                />
               </p>
             )}
           </>
         </section>
       )}
-      <section className="search-bar" aria-label="Search rooms">
-        <label className="search-field">
-          Where do you want to live?
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search area, room, or hostel"
-          />
-        </label>
-        <label>
-          Monthly budget
-          <select value={maxRent} onChange={(e) => setMaxRent(e.target.value)}>
-            <option value="">Any budget</option>
-            <option value="5000">Up to ৳5,000</option>
-            <option value="8000">Up to ৳8,000</option>
-            <option value="10000">Up to ৳10,000</option>
-          </select>
-        </label>
-        <label>
-          Looking for
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">All post types</option>
-            {postTypes.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-      </section>
       <div className="feed-layout">
         <section>
           <div className="section-heading">
             <div>
-              <p className="eyebrow">FIND YOUR NEXT PLACE</p>
-              <h2>Explore available rooms</h2>
+              <p className="eyebrow">{t('feed.eyebrow')}</p>
+              <h2>{t('feed.heading')}</h2>
             </div>
             <label className="sort-label">
-              Sort by
+              {t('feed.sortBy')}
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
                 <option value="recent">
-                  {matching ? 'Best match' : 'Newest first'}
+                  {matching ? t('feed.sortBest') : t('feed.sortNewest')}
                 </option>
-                <option value="low">Rent: low to high</option>
-                <option value="high">Rent: high to low</option>
+                <option value="low">{t('feed.sortLow')}</option>
+                <option value="high">{t('feed.sortHigh')}</option>
               </select>
             </label>
           </div>
-          <div className="filter-tabs" aria-label="Post type filters">
-            {['', ...postTypes].map((t) => (
+          <div className="filter-tabs" aria-label={t('feed.filters')}>
+            {['', ...postTypes].map((pt) => (
               <button
-                key={t}
-                aria-pressed={type === t}
-                onClick={() => setType(t)}
+                key={pt}
+                aria-pressed={type === pt}
+                onClick={() => setType(pt)}
               >
-                {t || 'All posts'}
+                {pt ? postTypeLabel(t, pt) : t('feed.allPosts')}
               </button>
             ))}
           </div>
           <p className="results" aria-live="polite">
-            {filtered.length} {filtered.length === 1 ? 'place' : 'places'} to
-            explore <span>· Live listings</span>
+            {t('feed.results', { count: filtered.length })}{' '}
+            <span>{t('feed.live')}</span>
           </p>
           {matching &&
           (profileLoading || !hasProfile) ? null : filtered.length ? (
             <div className="room-grid">
-              {filtered.map((p) => (
+              {shown.map((p) => (
                 <Card
                   key={p.id}
                   listing={p}
@@ -313,22 +422,29 @@ function Feed({
                   }
                 />
               ))}
+              {filtered.length > shown.length && (
+                <button
+                  type="button"
+                  className="load-more"
+                  onClick={() =>
+                    setPaging({ key: filterKey, pages: pages + 1 })
+                  }
+                >
+                  {t('feed.showMore', {
+                    remaining: filtered.length - shown.length,
+                  })}
+                </button>
+              )}
             </div>
           ) : (
             <div className="empty">
               <h3>
-                {matching
-                  ? 'No listings meet your saved requirements and these filters'
-                  : 'No rooms match these filters'}
+                {matching ? t('feed.emptyMatchTitle') : t('feed.emptyTitle')}
               </h3>
-              <p>
-                {matching
-                  ? 'Check your area, total monthly budget, eligibility and essential conditions. Listings with unknown utility costs or required details are excluded.'
-                  : 'Try a different area or a higher budget.'}
-              </p>
+              <p>{matching ? t('feed.emptyMatchBody') : t('feed.emptyBody')}</p>
               {matching && (
                 <p>
-                  <Link to="/profile">Edit my preferences</Link>
+                  <Link to="/profile">{t('feed.editPreferences')}</Link>
                 </p>
               )}
               <button
@@ -338,7 +454,7 @@ function Feed({
                   setMaxRent('')
                 }}
               >
-                Clear filters
+                {t('feed.clear')}
               </button>
             </div>
           )}
@@ -349,68 +465,82 @@ function Feed({
               ⌂
             </span>
             <h2>
-              Have a room.
+              {t('aside.shareTitle1')}
               <br />
-              Need a roommate?
+              {t('aside.shareTitle2')}
             </h2>
-            <p>Share your space with someone who makes it feel like home.</p>
+            <p>{t('aside.shareBody')}</p>
             <Link className="button" to="/post">
-              Post your room
+              {t('aside.postRoom')}
             </Link>
-            <small>For roommate posts</small>
+            <small>{t('aside.forRoommates')}</small>
           </div>
           <div className="owner-callout">
-            <h3>Own a hostel or rental?</h3>
-            <p>
-              Manage your rooms and reach people looking for their next home.
-            </p>
-            <p>Manage your property in the separate owner app.</p>
+            <h3>{t('aside.ownerTitle')}</h3>
+            <p>{t('aside.ownerBody')}</p>
+            <p>{t('aside.ownerApp')}</p>
           </div>
           <div className="tips">
-            <h3>A good move starts here</h3>
-            <p>
-              Visit the room, discuss shared costs, and get to know the people
-              before making a decision.
-            </p>
+            <h3>{t('aside.tipsTitle')}</h3>
+            <p>{t('aside.tipsBody')}</p>
           </div>
         </aside>
       </div>
     </>
   )
 }
-function Detail({ listings }: { listings: Listing[] }) {
+function Detail({
+  listings,
+  source,
+  profile,
+}: {
+  listings: Listing[]
+  source: MatchListing[]
+  profile: MatchProfile | null
+}) {
+  const { t } = useTranslation()
   const { id } = useParams()
   const listing = listings.find((p) => p.id === id && p.status === 'approved')
+  const rawListing = source.find((p) => p.id === id)
   if (!listing)
     return (
       <div className="empty">
-        <h1>Room unavailable</h1>
-        <Link to="/">Browse available rooms</Link>
+        <h1>{t('detail.unavailable')}</h1>
+        <Link to="/">{t('detail.browse')}</Link>
       </div>
     )
   return (
     <section className="narrow detail">
       <Link className="text-link" to="/">
-        Back to all rooms
+        {t('detail.back')}
       </Link>
       <RoomImage listing={listing} />
       <p className="location">{listing.area}</p>
       <h1>{listing.title}</h1>
       <div className="price">
-        <strong>৳{money(listing.rent)}</strong> / {listing.rentBasis || 'seat'}{' '}
-        / month
+        <strong>৳{money(listing.rent)}</strong>{' '}
+        {t('card.priceSuffix', { basis: basisLabel(t, listing.rentBasis) })}
       </div>
       <p>{listing.description}</p>
+      {rawListing && <ContactPoster listing={rawListing} />}
+      {rawListing && (
+        <ListingNearby
+          listing={rawListing}
+          profile={profile}
+          apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? ''}
+          mapId={import.meta.env.VITE_GOOGLE_MAP_ID}
+        />
+      )}
       {listing.role === 'Owner' && (
         <p>
-          <strong>Tenant smoking requirement:</strong>{' '}
-          {smokingRequirementLabel(listing.smokingRequirement)}
+          <strong>{t('detail.smokingRequirement')}</strong>{' '}
+          {smokingLabel(t, listing.smokingRequirement)}
         </p>
       )}
       {listing.rentalKind === 'apartment' && listing.apartment && (
-        <section aria-label="Apartment layout">
-          <h2>Apartment details</h2>
-          <p>{apartmentSummary(listing.apartment)}</p>
+        <section aria-label={t('detail.layoutRegion')}>
+          <h2>{t('detail.apartmentDetails')}</h2>
+          <p>{apartmentText(t, listing.apartment)}</p>
         </section>
       )}
       <div className="amenities">
@@ -418,23 +548,20 @@ function Detail({ listings }: { listings: Listing[] }) {
           <span key={a}>{a}</span>
         ))}
       </div>
-      <h2>Posted by {listing.author}</h2>
+      <h2>{t('detail.postedBy', { name: listing.author })}</h2>
       <p>
-        {listing.role} ·{' '}
+        {t(`role.${listing.role}`)} ·{' '}
         {listing.rentalKind === 'apartment'
           ? listing.seats
-            ? 'Entire apartment available'
-            : 'Apartment unavailable'
-          : `${listing.seats} available ${listing.seats === 1 ? 'seat' : 'seats'}`}
+            ? t('detail.entireAvailable')
+            : t('detail.apartmentUnavailable')
+          : t('detail.availableSeats', { count: listing.seats })}
       </p>
-      <p className="demo-note">
-        Photos are illustrative. Confirm availability and costs with the poster.
-        Room enquiries are not connected yet.
-      </p>
+      <p className="demo-note">{t('detail.note')}</p>
     </section>
   )
 }
-function toDisplay(l: MatchListing): Listing {
+function toDisplay(l: MatchListing, t: TFunction): Listing {
   return {
     id: l.id,
     title: l.title,
@@ -450,13 +577,28 @@ function toDisplay(l: MatchListing): Listing {
     author: l.authorName,
     role: l.authorRole,
     seats: l.seats,
-    description: `${l.description} Monthly utilities: ${l.utilities == null ? 'Not provided' : `৳${l.utilities}`}. Deposit: ৳${l.deposit}. Rent basis: per ${l.rentBasis}. Available from ${l.availableFrom || 'date unconfirmed'}${l.availableUntil ? ` until ${l.availableUntil}` : ''}.`,
+    description: t(
+      l.availableUntil ? 'detail.summaryUntil' : 'detail.summary',
+      {
+        description: l.description,
+        utilities:
+          l.utilities == null ? t('common.notProvided') : `৳${l.utilities}`,
+        deposit: l.deposit,
+        basis: stored(t, BASIS_KEYS, l.rentBasis),
+        from: l.availableFrom || t('detail.dateUnconfirmed'),
+        until: l.availableUntil,
+      },
+    ),
     amenities: l.amenities,
     status: l.status,
-    image: 'photo-1615874959474-d609969a20ed',
+    image: genericRoomPhoto(l.id),
+    photos: l.photos ?? [],
   }
 }
 export default function App() {
+  const { t, i18n } = useTranslation()
+  const matchingLabels =
+    i18n.language === 'bn' ? MATCHING_LABELS_BN : MATCHING_LABELS_EN
   const { user, loading } = useAuthContext()
   const [live, setLive] = useState<MatchListing[]>([])
   const [profile, setProfile] = useState<MatchProfile | null>(null)
@@ -503,54 +645,79 @@ export default function App() {
         (listing.authorRole === 'Student' &&
           listing.type === 'Roommate needed')),
   )
-  const listings = source.map(toDisplay)
+  const universities = useUniversities()
+  const [nearMyUni, setNearMyUni] = useState(false)
+  const uniId = activeProfile?.universityId
+  const listings = (
+    nearMyUni && uniId
+      ? source.filter((l) => isNearUniversity(l, uniId, universities))
+      : source
+  ).map((l) => toDisplay(l, t))
   const matches = activeProfile
     ? rankListings(activeProfile, source, user?.uid)
     : []
   const feed = (matching = false) => (
-    <Feed
-      key={
-        matching
-          ? `matches-${user?.uid ?? 'guest'}-${JSON.stringify(activeProfile)}`
-          : 'all-listings'
-      }
-      profileLoading={
-        matching && (loading || (!!user && profileUid !== user.uid))
-      }
-      listings={listings}
-      matches={matches}
-      matching={matching}
-      hasProfile={!!activeProfile}
-    />
+    <>
+      {!matching && uniId && (
+        <label className="near-uni-filter">
+          <input
+            type="checkbox"
+            checked={nearMyUni}
+            onChange={(e) => setNearMyUni(e.target.checked)}
+          />{' '}
+          {t('feed.nearUniversity', { km: NEAR_UNIVERSITY_KM })}
+        </label>
+      )}
+      <Feed
+        key={
+          matching
+            ? `matches-${user?.uid ?? 'guest'}-${JSON.stringify(activeProfile)}`
+            : 'all-listings'
+        }
+        profileLoading={
+          matching && (loading || (!!user && profileUid !== user.uid))
+        }
+        listings={listings}
+        matches={matches}
+        matching={matching}
+        hasProfile={!!activeProfile}
+      />
+    </>
   )
   return (
     <BrowserRouter>
       <a className="skip-link" href="#main">
-        Skip to content
+        {t('header.skip')}
       </a>
       <header className="site-header">
         <Link className="brand" to="/">
           <span className="brand-mark">⌂</span>FlatMate<span>BD</span>
         </Link>
-        <nav aria-label="Main navigation">
+        <nav aria-label={t('nav.main')}>
           <NavLink to="/" end>
-            Find a room
+            {t('nav.rooms')}
           </NavLink>
-          <NavLink to="/matches">For You</NavLink>
-          <NavLink to="/profile">Preferences</NavLink>
+          <NavLink to="/matches">{t('nav.forYou')}</NavLink>
+          <NavLink to="/profile">{t('nav.preferences')}</NavLink>
+          <NavLink to="/messages">{t('nav.messages')}</NavLink>
+          <NavLink to="/notifications">{t('nav.notifications')}</NavLink>
+          <LanguageSwitcher />
         </nav>
         <div className="header-actions">
           <Link className="button header-post" to="/post">
-            + Post a room
+            {t('header.post')}
           </Link>
           {/* Show spinner while Firebase resolves auth state */}
           {loading ? (
-            <span className="auth-loading" aria-label="Checking sign-in…" />
+            <span
+              className="auth-loading"
+              aria-label={t('header.checkingSignIn')}
+            />
           ) : user ? (
             <UserMenu />
           ) : (
             <Link className="client-login" to="/login">
-              Sign in
+              {t('header.signIn')}
             </Link>
           )}
         </div>
@@ -558,12 +725,15 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         {error && (
           <p className="matching-panel" role="alert">
-            Unable to load data: {error}
+            {t('app.loadError', { error })}
           </p>
         )}
-        {feedLoading && <p role="status">Loading approved rooms…</p>}
+        {feedLoading && <p role="status">{t('app.loadingRooms')}</p>}
         <Routes>
           <Route path="/login" element={<GoogleLoginPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/messages/:id" element={<MessagesPage />} />
           <Route path="/" element={feed()} />
           <Route path="/dashboard" element={feed()} />
           <Route path="/matches" element={feed(true)} />
@@ -572,18 +742,22 @@ export default function App() {
             element={
               user ? (
                 <>
-                  <MatchingProfile key={user.uid} uid={user.uid} />
+                  <MatchingProfile
+                    key={user.uid}
+                    uid={user.uid}
+                    labels={matchingLabels}
+                  />
                   <section className="matching-panel">
                     <Link className="button primary" to="/matches">
-                      Find Flatmates
+                      {t('profile.findFlatmates')}
                     </Link>
-                    <p>Save your preferences first to update these results.</p>
+                    <p>{t('profile.saveFirst')}</p>
                   </section>
                 </>
               ) : (
                 <section className="matching-panel">
-                  <h1>Your preferences</h1>
-                  <Link to="/login">Sign in to save your matching profile</Link>
+                  <h1>{t('profile.title')}</h1>
+                  <Link to="/login">{t('profile.signIn')}</Link>
                 </section>
               )
             }
@@ -596,27 +770,34 @@ export default function App() {
                   key={user.uid}
                   uid={user.uid}
                   name={user.displayName || 'Room sharer'}
+                  labels={matchingLabels}
                 />
               ) : (
                 <section className="matching-panel">
-                  <Link to="/login">Sign in to publish a room</Link>
+                  <Link to="/login">{t('post.signIn')}</Link>
                 </section>
               )
             }
           />
-          <Route path="/rooms/:id" element={<Detail listings={listings} />} />
+          <Route
+            path="/rooms/:id"
+            element={
+              <Detail
+                listings={listings}
+                source={source}
+                profile={activeProfile}
+              />
+            }
+          />
           <Route
             path="/submitted"
             element={
               <section className="narrow empty">
                 <span className="success-mark">✓</span>
-                <h1>Your post is awaiting approval</h1>
-                <p>
-                  Your submission is saved in Firestore and will appear after
-                  admin approval.
-                </p>
+                <h1>{t('submitted.title')}</h1>
+                <p>{t('submitted.body')}</p>
                 <Link className="button" to="/">
-                  Back to rooms
+                  {t('submitted.back')}
                 </Link>
               </section>
             }
@@ -625,8 +806,8 @@ export default function App() {
             path="*"
             element={
               <div className="empty">
-                <h1>Page not found</h1>
-                <Link to="/">Find a room</Link>
+                <h1>{t('notFound.title')}</h1>
+                <Link to="/">{t('notFound.link')}</Link>
               </div>
             }
           />
@@ -636,8 +817,8 @@ export default function App() {
         <Link className="brand" to="/">
           FlatMate<span>BD</span>
         </Link>
-        <p>A place for you. People like you.</p>
-        <small>FlatMate BD · Illustrative photos</small>
+        <p>{t('footer.tagline')}</p>
+        <small>{t('footer.note')}</small>
       </footer>
     </BrowserRouter>
   )
