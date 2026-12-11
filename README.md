@@ -2,13 +2,13 @@
 
 Three React + TypeScript + Vite apps, with shared Firebase authentication, Firestore helpers and deterministic room matching.
 
-| Folder    | Purpose                                                                           | Development URL       |
-| --------- | --------------------------------------------------------------------------------- | --------------------- |
-| `client/` | Public room feed, matching preferences, recommendations, roommate posts           | http://localhost:5173 |
-| `owner/`  | Multiple properties, rental inventory and live room/apartment publication         | http://localhost:5174 |
-| `admin/`  | Live listing moderation, reports and ID reviews, universities and user management | http://localhost:5175 |
-| `shared/` | Firebase setup, matching engine, shared forms and data access                     |                       |
-| `functions/` | Firebase Cloud Functions (`ai`, seat decisions, messaging, moderation, FCM)  | `asia-southeast1`     |
+| Folder    | Purpose                                                                           | Development URL                      |
+| --------- | --------------------------------------------------------------------------------- | ---------------------                |
+| `client/` | Public room feed, matching preferences, recommendations, roommate posts           |https://flatmate-bd.vercel.app/       |
+| `owner/`  | Multiple properties, rental inventory and live room/apartment publication         | https://owner-flatmate-bd.vercel.app/|
+| `admin/`  | Live listing moderation, reports and ID reviews, universities and user management | https://admin-flatmate-bd.vercel.app/|
+| `shared/` | Firebase setup, matching engine, shared forms and data access                     |                                      |
+| `functions/` | Firebase Cloud Functions (`ai`, seat decisions, messaging, moderation, FCM)  | `asia-southeast1`                      |
 
 ## Start locally
 
