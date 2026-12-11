@@ -283,6 +283,7 @@
   }
   .near-uni-filter {
     display: flex;
+    margin-bottom: 12px;
     align-items: center;
     gap: 8px;
     width: fit-content;

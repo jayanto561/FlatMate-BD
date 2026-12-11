@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import livingRoomPhoto from './assets/hero/shared-living-room.jpg'
 import bedroomPhoto from './assets/hero/cozy-bedroom.jpg'
 import {
@@ -247,12 +247,14 @@ function Card({ listing, match }: { listing: Listing; match?: MatchResult }) {
 const FEED_PAGE_SIZE = 12
 
 function Feed({
+  universityFilter,
   listings,
   matches,
   matching = false,
   hasProfile = false,
   profileLoading = false,
 }: {
+  universityFilter?: ReactNode
   listings: Listing[]
   matches: MatchResult[]
   matching?: boolean
@@ -377,6 +379,7 @@ function Feed({
       )}
       <div className="feed-layout">
         <section>
+          {universityFilter}
           <div className="section-heading">
             <div>
               <p className="eyebrow">{t('feed.eyebrow')}</p>
@@ -657,8 +660,8 @@ export default function App() {
     ? rankListings(activeProfile, source, user?.uid)
     : []
   const feed = (matching = false) => (
-    <>
-      {!matching && uniId && (
+    <Feed
+      universityFilter={!matching && uniId && (
         <label className="near-uni-filter">
           <input
             type="checkbox"
@@ -668,21 +671,19 @@ export default function App() {
           <span>{t('feed.nearUniversity', { km: NEAR_UNIVERSITY_KM })}</span>
         </label>
       )}
-      <Feed
-        key={
-          matching
-            ? `matches-${user?.uid ?? 'guest'}-${JSON.stringify(activeProfile)}`
-            : 'all-listings'
-        }
-        profileLoading={
-          matching && (loading || (!!user && profileUid !== user.uid))
-        }
-        listings={listings}
-        matches={matches}
-        matching={matching}
-        hasProfile={!!activeProfile}
-      />
-    </>
+      key={
+        matching
+          ? `matches-${user?.uid ?? 'guest'}-${JSON.stringify(activeProfile)}`
+          : 'all-listings'
+      }
+      profileLoading={
+        matching && (loading || (!!user && profileUid !== user.uid))
+      }
+      listings={listings}
+      matches={matches}
+      matching={matching}
+      hasProfile={!!activeProfile}
+    />
   )
   return (
     <BrowserRouter>
