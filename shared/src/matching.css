@@ -24,6 +24,21 @@
   gap: 8px;
   font-size: 0.9rem;
 }
+.matching-panel .checkbox-row {
+  flex-direction: row;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+.checkbox-row input[type='checkbox'] {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: #17755d;
+}
 .matching-panel input:not([type='checkbox']),
 .matching-panel select {
   width: 100%;

@@ -348,7 +348,8 @@ export function MatchingProfile({
         type={type}
         min={type === 'number' ? 0 : undefined}
         max={type === 'number' ? 1000000 : undefined}
-        value={profile[key]}
+        placeholder={key === 'minBudget' ? '0' : undefined}
+        value={key === 'minBudget' && profile.minBudget === 0 ? '' : profile[key]}
         onChange={(e) =>
           setProfile({
             ...profile,
