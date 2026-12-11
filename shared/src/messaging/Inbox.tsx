@@ -48,6 +48,7 @@ export function Inbox({ uid, activeId, onOpen, labels }: InboxProps) {
             <li key={c.id}>
               <button
                 type="button"
+                className="conversation-card"
                 aria-current={c.id === activeId ? 'true' : undefined}
                 onClick={() => onOpen(c.id)}
               >

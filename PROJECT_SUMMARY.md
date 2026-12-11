@@ -47,7 +47,7 @@ FlatMate BD is a **TypeScript + React + Vite** monorepo with **Firebase Cloud Fu
 | `tools/` | Admin custom-claim scripts (`provision-admin.mjs`, `set-admin.mjs`), legacy migration (`migrate-legacy-listings.mjs`), and Firestore emulator rules tests (`rules.test.mjs`) | — | — |
 | `tests/` | Unit tests (`matching`, `properties`, `geo`, `geoCover`, `geohash`, `i18n`, `messaging`, `migration`, `photoHash`) | — | — |
 | `scripts/` | Build/env validation (`validate-build-env.mjs`, `verify-build.mjs`) and synthetic data generator (`generate_matching_data.py`) | — | — |
-| `docs/` | [Firebase setup](docs/firebase-setup.md), [Vercel deployment](docs/deployment.md), [Integration guide](docs/INTEGRATION.md), and [Requirements](docs/requirements.md) | — | — |
+| `docs/` | [Firebase setup](docs/firebase-setup.md), [Vercel deployment](docs/deployment.md), [Integration guide](docs/INTEGRATION.md), [Gap analysis](docs/GAP_ANALYSIS.md), [Firebase audit](docs/FIREBASE_INTEGRATION_AUDIT.md), [Security audit](docs/FIRESTORE_SECURITY_AUDIT.md), and [Requirements](docs/requirements.md) | — | — |
 
 ---
 
@@ -74,6 +74,9 @@ Each panel stores its authenticated users in its own Firestore collection (`USER
   - `/profile` (**Preferences**): Private matching preferences (`MatchingProfile`, saved to `matching_profiles/{uid}`), with **Save preferences**, **Clear Preferences**, and **Find Flatmates** actions, plus optional AI preference parsing (`aiParsePreferences`) and ID verification (`IdentityVerification`).
   - `/post`: Student roommate post publisher (`ListingPublisher`), saved to `listings` with `status: 'pending'` and optional listing photos.
   - `/rooms/:id`: Listing detail view with seat requests (`requestSeat`), messaging (`startConversation`), reporting (`ReportButton`), and blocking (`BlockButton`).
+  - `/messages`: In-app conversations and seat requests (`MessagesPage`).
+  - `/notifications`: In-app notification feed and FCM push opt-in (`NotificationsPage` + `PushToggle`).
+  - `/submitted`: Confirmation page after submitting a listing.
 
 ### Owner Portal (`owner/src/App.tsx`)
 - **Live (Firebase Auth, Firestore, Storage, Functions, Maps):**
@@ -81,7 +84,7 @@ Each panel stores its authenticated users in its own Firestore collection (`USER
   - **Live listings**: Publish and edit room/apartment listings (`propertyId`, `unitName`, `occupancyStatus`, photos) via `ListingPublisher` (`shared/src/MatchingForms.tsx`). Any edit resets `status` to `'pending'`. The **One-time deposit (৳)** field defaults to `0`, replaces the leading `0` when typing, allows clearing while editing, and saves `0` if left empty on submission.
   - **Seat requests & Messaging**: Accept/decline/release seat requests transactionally via `seatDecision` and chat with applicants via `Inbox`.
   - **Sidebar Account** (`PanelAccount` / `onAuth`): Google Sign-In syncing to `owner_users`.
-- **Local Demo Only:** Sample **Services** and **Requests** placeholder tabs in `owner/src/App.tsx`.
+- **Local Demo Only:** Sample **Services** placeholder tab in `owner/src/App.tsx` (Requests is now live via `OwnerSeatRequests`).
 
 ### Admin Portal (`admin/src/App.tsx`)
 - **Live (Firebase Auth, Firestore, Storage, Functions):**
@@ -90,7 +93,7 @@ Each panel stores its authenticated users in its own Firestore collection (`USER
   - **Users** (`UsersView.tsx`): Manage `client_users`, `owner_users`, and `admin_users` (search, filter, role/status updates, delete).
   - **Moderation** (`ModerationView.tsx`): Review open `reports` and `identityVerifications` (granting/revoking `verifiedUsers` badges).
   - **Universities** (`UniversitiesView.tsx`): Manage campus coordinates in `universities` for student commute scoring.
-- **Local Demo Only:** Sample **All submissions / Property / Room / Service / Roommate post / Activity** tabs.
+  - *(All 5 Admin views are live Firestore-backed; the legacy local sample queues have been removed.)*
 
 ---
 
@@ -118,6 +121,10 @@ Used on `/matches` when a signed-in user has a saved `MatchProfile`:
 
 ## 6. Cloud Firestore, Storage & Functions Summary
 
+### Firebase Config & Indexes (`.firebaserc`, `firebase.json`, `firestore.indexes.json`)
+- **Project Binding (`.firebaserc`)**: Default project set to `flatmate-bd`.
+- **Composite Indexes (`firestore.indexes.json`)**: `listings` (`status` + `updatedAt`), `listings` (`status` + `geohash`), and `seatRequests` (`listingId` + `requesterUid` + `status`).
+
 ### Firestore Collections (`firestore.rules`)
 - **Users**: `client_users/{uid}`, `owner_users/{uid}`, `admin_users/{uid}`
 - **Matching & Inventory**: `matching_profiles/{uid}`, `owner_properties/{id}`, `listings/{id}`, `listing_reviews/{id}`, `listing_import_sources/{id}`, `universities/{id}`
@@ -142,6 +149,8 @@ npm run test:matching  # Run 67 unit tests across matching, properties, geo, i18
 npm --prefix functions test # Run 32 Cloud Functions unit tests
 npm run check          # Run typecheck, oxlint, prettier format:check, and vite build across all packages + functions
 npm run deploy:check   # Validate build env, run tests, run full check, and verify build outputs
+npm --prefix tools run test:rules  # Run Firestore security rules tests against emulator (Java 21+)
+npm --prefix client run e2e        # Run Playwright E2E tests against Firebase emulators
 ```
 
 **Latest verification run (`2026-12-09`):**

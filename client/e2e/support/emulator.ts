@@ -35,17 +35,116 @@ export async function createAuthUser(
       }),
     },
   )
-  return (await json<{ localId: string }>(res)).localId
-}
-
-/** Removes every document in the emulator project. */
-export async function clearFirestore(): Promise<void> {
-  await json(
+  if (res.ok) return (await json<{ localId: string }>(res)).localId
+  const failure = (await res.json()) as { error?: { message?: string } }
+  if (failure.error?.message !== 'EMAIL_EXISTS')
+    throw new Error(
+      `Could not create E2E account ${email}: ${failure.error?.message ?? res.status}`,
+    )
+  const existing = await json<{ localId: string }>(
     await fetch(
-      `${FIRESTORE}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`,
-      { method: 'DELETE' },
+      `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password: TEST_PASSWORD,
+          returnSecureToken: true,
+        }),
+      },
     ),
   )
+  return existing.localId
+}
+
+const DOCUMENTS = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents`
+
+async function deleteDoc(path: string): Promise<void> {
+  const res = await fetch(`${DOCUMENTS}/${path}`, {
+    method: 'DELETE',
+    headers: { authorization: 'Bearer owner' },
+  })
+  if (!res.ok && res.status !== 404)
+    throw new Error(`Could not remove E2E fixture ${path}: ${res.status}`)
+}
+
+async function queryPaths(
+  collectionName: string,
+  fieldPath: string,
+  value: string,
+): Promise<string[]> {
+  const res = await fetch(`${DOCUMENTS}:runQuery`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer owner',
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: collectionName }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath },
+            op: 'EQUAL',
+            value: { stringValue: value },
+          },
+        },
+      },
+    }),
+  })
+  if (!res.ok)
+    throw new Error(
+      `Could not query E2E fixtures in ${collectionName}: ${res.status}`,
+    )
+  const rows = (await res.json()) as Array<{ document?: { name?: string } }>
+  return rows.flatMap((row) => {
+    const name = row.document?.name
+    const marker = '/documents/'
+    const index = name?.indexOf(marker) ?? -1
+    return index < 0 ? [] : [name!.slice(index + marker.length)]
+  })
+}
+
+/** Removes only the fixed E2E account/listing records and their child workflows. */
+export async function clearE2EFixtures(
+  ownerUid: string,
+  studentUid: string,
+): Promise<void> {
+  const [threads, requests, ownerNotices, studentNotices] = await Promise.all([
+    queryPaths('conversations', 'listingId', LISTING_ID),
+    queryPaths('seatRequests', 'listingId', LISTING_ID),
+    queryPaths('notifications', 'recipientUid', ownerUid),
+    queryPaths('notifications', 'recipientUid', studentUid),
+  ])
+  for (const thread of threads) {
+    const messagePaths = await fetch(`${DOCUMENTS}/${thread}/messages`, {
+      headers: { authorization: 'Bearer owner' },
+    })
+    if (messagePaths.ok) {
+      const payload = (await messagePaths.json()) as {
+        documents?: Array<{ name?: string }>
+      }
+      for (const message of payload.documents ?? []) {
+        const marker = '/documents/'
+        const index = message.name?.indexOf(marker) ?? -1
+        if (index >= 0)
+          await deleteDoc(message.name!.slice(index + marker.length))
+      }
+    }
+    await deleteDoc(thread)
+  }
+  for (const path of [...requests, ...ownerNotices, ...studentNotices])
+    await deleteDoc(path)
+  for (const path of [
+    `listings/${LISTING_ID}`,
+    'owner_properties/e2e-property',
+    `client_users/${studentUid}`,
+    `owner_users/${ownerUid}`,
+    `matching_profiles/${studentUid}`,
+    `matching_profiles/${ownerUid}`,
+  ])
+    await deleteDoc(path)
 }
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json }

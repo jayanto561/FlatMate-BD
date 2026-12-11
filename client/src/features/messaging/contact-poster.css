@@ -1,0 +1,215 @@
+.contact-poster {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.contact-poster__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.contact-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.contact-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.contact-action:focus-visible,
+.contact-poster .report-box > button:focus-visible {
+  outline: 3px solid #d19640;
+  outline-offset: 3px;
+}
+
+.contact-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.contact-action--primary {
+  border-color: #13775f;
+  background: #13775f;
+  color: #fff;
+  box-shadow: 0 2px 5px #0b604c20;
+}
+
+.contact-action--primary:hover:not(:disabled) {
+  border-color: #0b604c;
+  background: #0b604c;
+}
+
+.contact-action--message,
+.contact-action--messages {
+  border-color: #cbd8d0;
+  background: #fff;
+  color: #31594a;
+}
+
+.contact-action--message:hover:not(:disabled),
+.contact-action--messages:hover {
+  border-color: #8eaa9b;
+  background: #f2f7f3;
+  color: #174d3c;
+}
+
+.contact-poster__actions .report-box {
+  margin: 0;
+}
+
+.contact-poster__actions .report-box > button {
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid #e6c2bd;
+  border-radius: 9px;
+  background: #fff;
+  color: #984b43;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.contact-poster__actions .report-box > button:hover {
+  border-color: #d59790;
+  background: #fff7f6;
+  color: #813a34;
+}
+
+.contact-poster__actions .report-box .report-form {
+  display: grid;
+  gap: 12px;
+  min-width: min(100%, 280px);
+  margin-top: 10px;
+}
+
+.contact-poster__actions .report-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.contact-poster__actions .report-form select,
+.contact-poster__actions .report-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd8d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c302e;
+  font: inherit;
+}
+
+.contact-poster__actions .report-form textarea {
+  resize: vertical;
+}
+
+.contact-poster__actions .report-form .report-submit {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #a63832;
+  border-radius: 9px;
+  background: #b64038;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.35;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.contact-poster__actions .report-form .report-submit:hover:not(:disabled) {
+  border-color: #812c27;
+  background: #96352f;
+}
+
+.contact-poster__actions .report-form .report-submit:focus-visible {
+  outline: 3px solid #d19640;
+  outline-offset: 3px;
+}
+
+.contact-poster__actions .report-form .report-submit:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.contact-poster__actions .report-form .report-submit:disabled:not(:hover) {
+  background: #b64038;
+}
+
+.contact-poster > .verified-badge {
+  justify-self: start;
+}
+
+.contact-poster > [role='status'],
+.contact-poster > [role='alert'] {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f6f2;
+  color: #31594a;
+}
+
+.contact-poster > [role='alert'] {
+  background: #fff4f2;
+  color: #8e4038;
+}
+
+@media (max-width: 540px) {
+  .contact-poster__actions {
+    align-items: stretch;
+  }
+
+  .contact-action,
+  .contact-poster__actions .report-box {
+    flex: 1 1 calc(50% - 5px);
+  }
+
+  .contact-poster__actions .report-box > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .contact-action,
+  .contact-poster__actions .report-box {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-action,
+  .contact-poster__actions .report-box > button {
+    transition: none;
+  }
+}

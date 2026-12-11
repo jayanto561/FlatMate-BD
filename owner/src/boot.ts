@@ -17,7 +17,7 @@ function getConfig(): FirebaseConfig {
 }
 
 export function boot() {
-  initFirebase(getConfig())
-  if (import.meta.env.VITE_USE_EMULATORS === 'true') connectEmulators()
+  const app = initFirebase(getConfig())
+  if (import.meta.env.VITE_USE_EMULATORS === 'true') connectEmulators(app)
   initAppCheck(import.meta.env.VITE_RECAPTCHA_SITE_KEY)
 }

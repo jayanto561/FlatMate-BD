@@ -46,6 +46,7 @@ function ReportsQueue({ adminUid }: { adminUid: string }) {
   const [items, setItems] = useState<ReportDoc[]>([])
   const [error, setError] = useState('')
   const [notes, setNotes] = useState<Record<string, string>>({})
+  const [busyId, setBusyId] = useState('')
   useEffect(() => watchOpenReports(setItems, (e) => setError(e.message)), [])
   return (
     <div>
@@ -53,29 +54,41 @@ function ReportsQueue({ adminUid }: { adminUid: string }) {
       {items.length === 0 && <p>No open reports.</p>}
       <ul className="moderation-list">
         {items.map((r) => (
-          <li key={r.id}>
-            <strong>
-              {REPORT_REASON_LABELS[r.reason as ReportReason] ?? r.reason}
-            </strong>{' '}
-            on {r.targetType} <code>{r.targetId}</code>
-            {r.details && <p>“{r.details}”</p>}
-            <label>
+          <li key={r.id} className="moderation-card">
+            <div className="moderation-card__heading">
+              <strong>
+                {REPORT_REASON_LABELS[r.reason as ReportReason] ?? r.reason}
+              </strong>
+              <span>
+                on {r.targetType} <code>{r.targetId}</code>
+              </span>
+            </div>
+            {r.details && (
+              <p className="moderation-card__description">“{r.details}”</p>
+            )}
+            <label className="moderation-card__note">
               Note
               <input
                 value={notes[r.id] ?? ''}
                 onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
               />
             </label>
-            <button
-              type="button"
-              onClick={() =>
-                void resolveReport(r.id, adminUid, notes[r.id] ?? '').catch(
-                  (e: Error) => setError(e.message),
-                )
-              }
-            >
-              Mark resolved
-            </button>
+            <div className="moderation-card__actions">
+              <button
+                type="button"
+                className="primary moderation-action"
+                disabled={busyId === r.id}
+                aria-busy={busyId === r.id}
+                onClick={() => {
+                  setBusyId(r.id)
+                  void resolveReport(r.id, adminUid, notes[r.id] ?? '')
+                    .catch((e: Error) => setError(e.message))
+                    .finally(() => setBusyId(''))
+                }}
+              >
+                {busyId === r.id ? 'Saving…' : 'Mark resolved'}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
@@ -147,8 +160,8 @@ function VerificationRow({
     }
   }
   return (
-    <li>
-      <code>{item.uid}</code>
+    <li className="moderation-card">
+      <code className="moderation-card__id">{item.uid}</code>
       {src ? (
         <img src={src} alt="Submitted ID" className="id-preview" />
       ) : (
@@ -158,21 +171,26 @@ function VerificationRow({
         Reason if rejected
         <input value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void decide('verified')}
-      >
-        Approve
-      </button>
-      <button
-        type="button"
-        className="secondary"
-        disabled={busy || !reason.trim()}
-        onClick={() => void decide('rejected')}
-      >
-        Reject
-      </button>
+      <div className="moderation-card__actions">
+        <button
+          type="button"
+          className="primary moderation-action"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => void decide('verified')}
+        >
+          {busy ? 'Saving…' : 'Approve'}
+        </button>
+        <button
+          type="button"
+          className="secondary moderation-action"
+          disabled={busy || !reason.trim()}
+          aria-busy={busy}
+          onClick={() => void decide('rejected')}
+        >
+          {busy ? 'Saving…' : 'Reject'}
+        </button>
+      </div>
     </li>
   )
 }

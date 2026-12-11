@@ -7,7 +7,8 @@ Three React + TypeScript + Vite apps, with shared Firebase authentication, Fires
 | `client/` | Public room feed, matching preferences, recommendations, roommate posts           | http://localhost:5173 |
 | `owner/`  | Multiple properties, rental inventory and live room/apartment publication         | http://localhost:5174 |
 | `admin/`  | Live listing moderation, reports and ID reviews, universities and user management | http://localhost:5175 |
-| `shared/` | Firebase setup, matching engine, shared forms and data access                     |
+| `shared/` | Firebase setup, matching engine, shared forms and data access                     |                       |
+| `functions/` | Firebase Cloud Functions (`ai`, seat decisions, messaging, moderation, FCM)  | `asia-southeast1`     |
 
 ## Start locally
 
@@ -23,7 +24,7 @@ Each app uses a fixed port. `npm run dev` starts the client. The apps import sha
 
 ## Matching
 
-Signed-in clients save private preferences at `/profile` and view results at `/matches` or `/dashboard`. Matching first enforces approved status, available seats, budget including utilities, location, move-in date and explicit listing eligibility. Essential conditions cannot be offset by a high score. Soft preferences use configurable weights and partial ordinal similarity. Missing answers are excluded from the score and reduce coverage. Zero applicable weights produce no percentage.
+Signed-in clients save private preferences at `/profile` (**Preferences**) and view ranked recommendations at `/matches` (**For You**); `/` and `/dashboard` show all approved listings. Matching first enforces approved status, available seats, budget including utilities, location, move-in date and explicit listing eligibility. Essential conditions cannot be offset by a high score. Soft preferences use configurable weights and partial ordinal similarity. Missing answers are excluded from the score and reduce coverage. Zero applicable weights produce no percentage.
 
 Shared-room posts can evaluate both parties' preferences and use the lower directional score. Ordinary owner rentals do not score a landlord's personal preferences. Explanations come from the scoring calculation; percentages measure preference alignment and do not predict a successful living arrangement. Religion is not collected by the new matching feature or used in ranking.
 
@@ -31,7 +32,7 @@ The public feed uses approved Firestore listings. The client portal displays liv
 
 ## Firebase setup
 
-**Publish the new `firestore.rules` and grant an administrator custom claim before using live moderation.** Complete steps are in [Firebase setup](docs/firebase-setup.md). The former email-based admin shortcut and Firestore role field no longer authorize administration.
+**Publish `firestore.rules`, `firestore.indexes.json`, `storage.rules`, Cloud Functions (`functions/`), and grant an administrator custom claim before using live moderation.** Complete steps are in [Firebase setup](docs/firebase-setup.md) and [the integration guide](docs/INTEGRATION.md). The former email-based admin shortcut and Firestore role field no longer authorize administration.
 
 Profiles, listings and review history persist in Firestore. Owner properties and their linked rental inventory persist in Firestore. Owner Requests shows real seat requests. Owner Services remains a labelled demonstration that is not saved. The admin sample queues have been removed. Payments are out of scope. See [the gap analysis](docs/GAP_ANALYSIS.md) for what is done, partial or not started.
 
@@ -41,9 +42,10 @@ Profiles, listings and review history persist in Firestore. Owner properties and
 - **Messaging and seat requests:** signed-in users message a poster and request one to five seats. Owners accept, decline or release requests from **Messages** in the owner app.
 - **Reports, blocks and identity:** report a listing, block a person, and upload an ID for review. Approved identities get a public badge; ID photos are deleted after the decision.
 - **AI assistance:** suggested preferences from a plain-language description, draft listing descriptions, and an advisory scam check for admins. The AI never decides eligibility, ranking or approval.
-- **Notifications and Bangla:** notifications for messages and seat decisions; the client app has Bangla and English.
+- **Photo uploads & duplicate checks:** owners and sharers can upload up to 8 JPEG listing photos to Firebase Storage (`storage.rules`) with client-side perceptual dHash duplicate detection.
+- **Notifications and Bangla:** notifications for messages and seat decisions (plus optional FCM web push); the client app has Bangla and English.
 
-Setup and deployment: [integration guide](docs/INTEGRATION.md).
+More details: [integration guide](docs/INTEGRATION.md) · [project summary](PROJECT_SUMMARY.md) · [Firebase audit](docs/FIREBASE_INTEGRATION_AUDIT.md) · [security audit](docs/FIRESTORE_SECURITY_AUDIT.md).
 
 ## Checks and sample data
 

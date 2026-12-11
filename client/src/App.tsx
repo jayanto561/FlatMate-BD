@@ -665,7 +665,7 @@ export default function App() {
             checked={nearMyUni}
             onChange={(e) => setNearMyUni(e.target.checked)}
           />{' '}
-          {t('feed.nearUniversity', { km: NEAR_UNIVERSITY_KM })}
+          <span>{t('feed.nearUniversity', { km: NEAR_UNIVERSITY_KM })}</span>
         </label>
       )}
       <Feed

@@ -54,20 +54,29 @@ export function OwnerSeatRequests({
       {items.length === 0 && <p>{l.empty}</p>}
       <ul className="seat-list">
         {items.map((r) => (
-          <li key={r.id}>
-            <strong>{r.requesterName}</strong>{' '}
-            {l.ownerLine(r.seats, r.listingTitle)} —{' '}
-            <em>{l.status[r.status] ?? r.status}</em>
-            {(ACTIONS[r.status] ?? []).map((a) => (
-              <button
-                key={a.decision}
-                type="button"
-                disabled={busyId === r.id}
-                onClick={() => void act(r.id, a.decision)}
-              >
-                {l[a.label]}
-              </button>
-            ))}
+          <li key={r.id} className="seat-card">
+            <div className="seat-card__summary">
+              <strong>{r.requesterName}</strong>
+              <span>{l.ownerLine(r.seats, r.listingTitle)}</span>
+            </div>
+            <em className={`seat-status seat-status--${r.status}`}>
+              {l.status[r.status] ?? r.status}
+            </em>
+            {(ACTIONS[r.status] ?? []).length > 0 && (
+              <div className="seat-card__actions">
+                {(ACTIONS[r.status] ?? []).map((a) => (
+                  <button
+                    key={a.decision}
+                    type="button"
+                    className={`seat-action seat-action--${a.label}`}
+                    disabled={busyId === r.id}
+                    onClick={() => void act(r.id, a.decision)}
+                  >
+                    {l[a.label]}
+                  </button>
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -97,12 +106,17 @@ export function MySeatRequests({
       {error && <p role="alert">{error}</p>}
       <ul className="seat-list">
         {items.map((r) => (
-          <li key={r.id}>
-            {l.myLine(r.listingTitle, r.seats)} —{' '}
-            <em>{l.status[r.status] ?? r.status}</em>
+          <li key={r.id} className="seat-card">
+            <div className="seat-card__summary">
+              <strong>{l.myLine(r.listingTitle, r.seats)}</strong>
+            </div>
+            <em className={`seat-status seat-status--${r.status}`}>
+              {l.status[r.status] ?? r.status}
+            </em>
             {r.status === 'pending' && (
               <button
                 type="button"
+                className="seat-action seat-action--cancel"
                 onClick={() =>
                   void cancelSeatRequest(r.id).catch((e: Error) =>
                     setError(e.message),

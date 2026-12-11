@@ -2,7 +2,7 @@ import {
   LISTING_ID,
   OWNER,
   STUDENT,
-  clearFirestore,
+  clearE2EFixtures,
   createAuthUser,
   seedDoc,
 } from './emulator'
@@ -33,9 +33,9 @@ async function waitForFunctions(): Promise<void> {
 /** Global setup: fresh Firestore, two test accounts, and one approved room owned by the test owner. */
 export default async function seed(): Promise<void> {
   await waitForFunctions()
-  await clearFirestore()
   const ownerUid = await createAuthUser(OWNER.email, OWNER.name)
-  await createAuthUser(STUDENT.email, STUDENT.name)
+  const studentUid = await createAuthUser(STUDENT.email, STUDENT.name)
+  await clearE2EFixtures(ownerUid, studentUid)
   const now = new Date()
   await seedDoc(`listings/${LISTING_ID}`, {
     id: LISTING_ID,

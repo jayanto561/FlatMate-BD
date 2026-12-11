@@ -5,7 +5,7 @@ import path from 'node:path'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    dedupe: ['react', 'react-dom'],
+    dedupe: ['react', 'react-dom', 'firebase'],
     alias: {
       '@shared': path.resolve(import.meta.dirname, '../shared/src'),
     },

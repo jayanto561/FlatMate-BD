@@ -9,6 +9,7 @@ import {
 } from '@shared'
 import { useAuthContext } from '../account/AuthContext'
 import { Trans, useTranslation } from 'react-i18next'
+import './contact-poster.css'
 
 /** Message the poster and request a seat. Both need a signed-in user; rules and the server re-check everything. */
 export function ContactPoster({ listing }: { listing: MatchListing }) {
@@ -54,55 +55,64 @@ export function ContactPoster({ listing }: { listing: MatchListing }) {
 
   return (
     <section aria-label={t('contact.region')} className="contact-poster">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() =>
-          void run(async () => {
-            const id = await startConversation(poster, requester)
-            navigate(`/messages/${id}`)
-          })
-        }
-      >
-        {t('contact.message')}
-      </button>
-      <button
-        type="button"
-        disabled={busy || listing.seats < 1}
-        onClick={() =>
-          void run(async () => {
-            await requestSeat(poster, requester, 1)
-            setNotice(t('contact.seatSent'))
-          })
-        }
-      >
-        {t('contact.requestSeat')}
-      </button>
-      <Link to="/messages">{t('contact.myMessages')}</Link>
+      <div className="contact-poster__actions">
+        <button
+          type="button"
+          className="contact-action contact-action--message"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              const id = await startConversation(poster, requester)
+              navigate(`/messages/${id}`)
+            })
+          }
+        >
+          {t('contact.message')}
+        </button>
+        <button
+          type="button"
+          className="contact-action contact-action--primary"
+          disabled={busy || listing.seats < 1}
+          onClick={() =>
+            void run(async () => {
+              await requestSeat(poster, requester, 1)
+              setNotice(t('contact.seatSent'))
+            })
+          }
+        >
+          {t('contact.requestSeat')}
+        </button>
+        <Link
+          className="contact-action contact-action--messages"
+          to="/messages"
+        >
+          {t('contact.myMessages')}
+        </Link>
+        <ReportButton
+          targetType="listing"
+          targetId={listing.id}
+          label={t('contact.reportListing')}
+          labels={{
+            reason: t('report.reason'),
+            reasons: {
+              spam: t('report.reasons.spam'),
+              scam: t('report.reasons.scam'),
+              'fake-listing': t('report.reasons.fake-listing'),
+              harassment: t('report.reasons.harassment'),
+              unsafe: t('report.reasons.unsafe'),
+              other: t('report.reasons.other'),
+            },
+            details: t('report.details'),
+            send: t('report.send'),
+            sending: t('report.sending'),
+            thanks: t('report.thanks'),
+            notSent: t('report.notSent'),
+          }}
+        />
+      </div>
       <VerifiedBadge
         uid={listing.authorUid}
         labels={{ verified: t('contact.verified') }}
-      />
-      <ReportButton
-        targetType="listing"
-        targetId={listing.id}
-        label={t('contact.reportListing')}
-        labels={{
-          reason: t('report.reason'),
-          reasons: {
-            spam: t('report.reasons.spam'),
-            scam: t('report.reasons.scam'),
-            'fake-listing': t('report.reasons.fake-listing'),
-            harassment: t('report.reasons.harassment'),
-            unsafe: t('report.reasons.unsafe'),
-            other: t('report.reasons.other'),
-          },
-          details: t('report.details'),
-          send: t('report.send'),
-          sending: t('report.sending'),
-          thanks: t('report.thanks'),
-          notSent: t('report.notSent'),
-        }}
       />
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}

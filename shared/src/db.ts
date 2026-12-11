@@ -22,6 +22,7 @@ import {
   orderBy,
   serverTimestamp,
 } from 'firebase/firestore'
+import { getApp, type FirebaseApp } from 'firebase/app'
 import type {
   Firestore,
   CollectionReference,
@@ -29,11 +30,15 @@ import type {
   QueryConstraint,
 } from 'firebase/firestore'
 
-let dbInstance: Firestore | null = null
+const dbInstances = new WeakMap<FirebaseApp, Firestore>()
 
 /** Get (or create) the shared Firestore instance. */
-export function getDb(): Firestore {
-  if (!dbInstance) dbInstance = getFirestore()
+export function getDb(app: FirebaseApp = getApp()): Firestore {
+  let dbInstance = dbInstances.get(app)
+  if (!dbInstance) {
+    dbInstance = getFirestore(app)
+    dbInstances.set(app, dbInstance)
+  }
   return dbInstance
 }
 

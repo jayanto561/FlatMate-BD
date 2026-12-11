@@ -77,7 +77,7 @@ export function ReportButton({
               onChange={(e) => setDetails(e.target.value)}
             />
           </label>
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="report-submit" disabled={busy}>
             {busy ? l.sending : l.send}
           </button>
         </form>

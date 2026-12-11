@@ -86,16 +86,28 @@ service cloud.firestore {
     function rentalDetails(d) {
       let kind = d.get('rentalKind', 'room');
       let a = d.get('apartment', null);
-      return d.get('smokingRequirement', 'any') in ['any','non-smoker','outside-only','smoker'] && ((kind == 'room' && a == null && d.rentBasis in ['seat','room'] && d.type in ['Room for rent','Roommate needed']) ||
-        (kind == 'apartment' && d.authorRole == 'Owner' && d.type == 'Apartment for rent' && d.rentBasis == 'apartment' && d.capacity == 1 && d.seats in [0,1] &&
-        a is map && a.keys().hasOnly(['rooms','bedrooms','bathrooms','balconies','kitchens','floor','areaSqft','livingRoom','diningRoom']) &&
-        (a.rooms == null || (a.rooms is int && a.rooms >= 1 && a.rooms <= 50)) && (a.bedrooms == null || (a.bedrooms is int && a.bedrooms >= 0 && a.bedrooms <= 50 && (a.rooms == null || a.bedrooms <= a.rooms))) &&
-        (a.bathrooms == null || (a.bathrooms is int && a.bathrooms >= 1 && a.bathrooms <= 50)) && (a.balconies == null || (a.balconies is int && a.balconies >= 0 && a.balconies <= 50)) &&
-        (a.kitchens == null || (a.kitchens is int && a.kitchens >= 1 && a.kitchens <= 10)) && (a.floor == null || (a.floor is int && a.floor >= 0 && a.floor <= 200)) &&
-        (a.areaSqft == null || (a.areaSqft is int && a.areaSqft >= 100 && a.areaSqft <= 100000)) && (a.livingRoom == null || a.livingRoom is bool) && (a.diningRoom == null || a.diningRoom is bool)));
+      return d.get('smokingRequirement', 'any') in ['any','non-smoker','outside-only','smoker'] && ((kind == 'room' && d.authorRole in ['Owner','Student'] && a == null && d.rentBasis in ['seat','room'] && d.type in ['Room for rent','Roommate needed'] && d.capacity is int && d.capacity >= 1 && d.capacity <= 50) ||
+        (kind == 'apartment' && d.authorRole == 'Owner' && d.type == 'Apartment for rent' && d.rentBasis == 'apartment' && d.capacity is int && d.capacity == 1 &&
+        a is map && apartmentDetails(a))) && householdConditions(d,kind);
     }
-    function householdConditions(d) {
-      return d.get('rentalKind','room') == 'apartment'
+    function apartmentDetails(a) {
+      let rooms = a.get('rooms', null);
+      let bedrooms = a.get('bedrooms', null);
+      let bathrooms = a.get('bathrooms', null);
+      let balconies = a.get('balconies', null);
+      let kitchens = a.get('kitchens', null);
+      let floor = a.get('floor', null);
+      let areaSqft = a.get('areaSqft', null);
+      let livingRoom = a.get('livingRoom', null);
+      let diningRoom = a.get('diningRoom', null);
+      return a.keys().hasOnly(['rooms','bedrooms','bathrooms','balconies','kitchens','floor','areaSqft','livingRoom','diningRoom']) &&
+        (rooms == null || (rooms is int && rooms >= 1 && rooms <= 50)) && (bedrooms == null || (bedrooms is int && bedrooms >= 0 && bedrooms <= 50 && (rooms == null || bedrooms <= rooms))) &&
+        (bathrooms == null || (bathrooms is int && bathrooms >= 1 && bathrooms <= 50)) && (balconies == null || (balconies is int && balconies >= 0 && balconies <= 50)) &&
+        (kitchens == null || (kitchens is int && kitchens >= 1 && kitchens <= 10)) && (floor == null || (floor is int && floor >= 0 && floor <= 200)) &&
+        (areaSqft == null || (areaSqft is int && areaSqft >= 100 && areaSqft <= 100000)) && (livingRoom == null || livingRoom is bool) && (diningRoom == null || diningRoom is bool);
+    }
+    function householdConditions(d, kind) {
+      return kind == 'apartment'
         ? d.habits == {'smoking':'','sleep':'','cleanliness':0,'guests':0,'noise':0} &&
           d.preferences == {'smoking':'','sleep':'','cleanliness':0,'guests':0,'noise':0,'meal':'','gas':'','amenities':[],'essential':[]}
         : habits(d.habits) && prefs(d.preferences);
@@ -110,20 +122,30 @@ service cloud.firestore {
         d.get('nearbyUniversities', []) is list && d.get('nearbyUniversities', []).size() <= 10;
     }
     function listing(d, id) {
+      let title = d.title;
+      let area = d.area;
+      let rent = d.rent;
+      let utilities = d.utilities;
+      let deposit = d.deposit;
+      let capacity = d.capacity;
+      let seats = d.seats;
+      let availableFrom = d.availableFrom;
+      let availableUntil = d.availableUntil;
+      let authorName = d.authorName;
       return d.keys().hasOnly(['id','matchingVersion','title','area','rent','utilities','deposit','rentBasis','rentalKind','apartment','smokingRequirement','propertyId','unitName','occupancyStatus','needsCompletion','importSource','allowedTenantTypes','capacity','seats','availableFrom','availableUntil','tenantType','gender','type','authorUid','authorName','authorRole','description','amenities','meal','gas','habits','preferences','status','rejectionReason','location','geohash','address','rentAudience','nearbyUniversities','photos','photoHashes','updatedAt']) &&
         optionalListingFields(d) &&
-        d.id == id && d.matchingVersion == 1 && d.get('needsCompletion',false) is bool && d.get('allowedTenantTypes',[]) is list && d.get('allowedTenantTypes',[]).hasOnly(['Student','Job holder','Family','Other']) && (d.title is string && d.title.size() <= 120) && d.title.size() > 0 && (d.area is string && d.area.size() <= 120) && d.area.size() > 0 &&
-        (d.rent is number && d.rent >= 1 && d.rent <= 1000000) && (d.utilities == null || (d.utilities is number && d.utilities >= 0 && d.utilities <= 1000000)) && (d.deposit is number && d.deposit >= 0 && d.deposit <= 1000000) && d.rentBasis in ['seat','room','apartment'] && rentalDetails(d) &&
-        d.capacity is int && (d.capacity is number && d.capacity >= 1 && d.capacity <= 50) && d.seats is int && (d.seats is number && d.seats >= 0 && d.seats <= d.capacity) &&
-        date(d.availableFrom) && date(d.availableUntil) && (d.availableFrom == '' || d.availableUntil == '' || d.availableUntil >= d.availableFrom) &&
+        d.id == id && d.matchingVersion == 1 && d.get('needsCompletion',false) is bool && d.get('allowedTenantTypes',[]) is list && d.get('allowedTenantTypes',[]).hasOnly(['Student','Job holder','Family','Other']) && (title is string && title.size() <= 120) && title.size() > 0 && (area is string && area.size() <= 120) && area.size() > 0 &&
+        (rent is number && rent >= 1 && rent <= 1000000) && (utilities == null || (utilities is number && utilities >= 0 && utilities <= 1000000)) && (deposit is number && deposit >= 0 && deposit <= 1000000) && rentalDetails(d) &&
+        seats is int && seats >= 0 && seats <= capacity &&
+        date(availableFrom) && date(availableUntil) && (availableFrom == '' || availableUntil == '' || availableUntil >= availableFrom) &&
         d.tenantType in ['', 'Student','Job holder','Family','Other'] && d.gender in ['', 'Male','Female','Other'] &&
-        d.type in ['Room for rent','Apartment for rent','Roommate needed'] && (d.authorUid is string && d.authorUid.size() <= 128) && (d.authorName is string && d.authorName.size() <= 200) && d.authorName.size() > 0 && d.authorRole in ['Owner','Student'] &&
-        (d.description is string && d.description.size() <= 2000) && d.description.size() > 0 && facilities(d.amenities) && d.meal in ['', 'Included','Self catering'] && d.gas in ['', 'Cylinder','Line','None'] && householdConditions(d) && d.updatedAt == request.time;
+        (d.authorUid is string && d.authorUid.size() <= 128) && (authorName is string && authorName.size() <= 200 && authorName.size() > 0) &&
+        (d.description is string && d.description.size() <= 2000 && d.description.size() > 0) && facilities(d.amenities) && d.meal in ['', 'Included','Self catering'] && d.gas in ['', 'Cylinder','Line','None'] && d.updatedAt == request.time;
     }
     match /listings/{id} {
       allow read: if resource.data.status == 'approved' || own(resource.data.authorUid) || admin();
-      allow create: if active() && !('importSource' in request.resource.data) && own(request.resource.data.authorUid) && (request.resource.data.authorRole != 'Owner' || (request.resource.data.get('propertyId','') != '' && request.resource.data.get('unitName','') != '')) && unitLink(request.resource.data) && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '';
-      allow update: if (active() && own(resource.data.authorUid) &&
+      allow create: if own(request.resource.data.authorUid) && active() && !('importSource' in request.resource.data) && (request.resource.data.authorRole != 'Owner' || (request.resource.data.get('propertyId','') != '' && request.resource.data.get('unitName','') != '')) && unitLink(request.resource.data) && listing(request.resource.data,id) && request.resource.data.status == 'pending' && request.resource.data.rejectionReason == '';
+      allow update: if (own(resource.data.authorUid) && active() &&
         request.resource.data.authorUid == resource.data.authorUid &&
         request.resource.data.get('importSource',null) == resource.data.get('importSource',null) &&
         unitLink(request.resource.data) && listing(request.resource.data,id) &&
